@@ -15,6 +15,8 @@ export function Contact() {
 const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
 const [mapLoaded, setMapLoaded] = useState(false);
 const [privacyAccepted, setPrivacyAccepted] = useState(false);
+const [startedAt] = useState(() => Date.now());
+const [website, setWebsite] = useState("");
 
 const handleSubmit = async (e: React.FormEvent) => {
   e.preventDefault();
@@ -24,7 +26,7 @@ const handleSubmit = async (e: React.FormEvent) => {
     const res = await fetch("/api/contact", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(formData),
+      body: JSON.stringify({ ...formData, website, elapsed: Date.now() - startedAt }),
     });
 
     if (!res.ok) throw new Error("Errore server");
@@ -178,6 +180,17 @@ const handleSubmit = async (e: React.FormEvent) => {
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-6">
+                  {/* Campo trappola: invisibile alle persone, compilato dai bot */}
+                  <input
+                    type="text"
+                    name="website"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    style={{ position: "absolute", left: "-10000px", width: 1, height: 1, opacity: 0 }}
+                  />
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                       <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
