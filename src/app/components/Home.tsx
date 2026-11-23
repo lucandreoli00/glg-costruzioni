@@ -67,17 +67,17 @@ export function Home() {
             Edilizia di qualità in Lombardia da più di 10 anni
           </p>}
           
-          <div className="flex flex-col items-center sm:flex-row gap-2.5 sm:gap-4 justify-center sm:[filter:drop-shadow(0_0_2px_white)_drop-shadow(0_0_2px_white)]">
+          <div className="flex flex-col items-center sm:flex-row gap-2.5 sm:gap-4 justify-center [filter:drop-shadow(0_0_2px_white)_drop-shadow(0_0_2px_white)]">
             <Link
               to="/servizi"
-              className="w-[210px] sm:w-auto sm:min-w-[240px] bg-accent-red/45 sm:bg-accent-red border border-accent-red sm:border-0 backdrop-blur-sm hover:bg-stone-800 font-logo text-sm sm:text-base text-white px-4 py-2 sm:px-8 sm:py-3 rounded-lg transition-colors inline-flex items-center justify-center gap-2"
+              className="w-[210px] sm:w-auto sm:min-w-[240px] bg-accent-red hover:bg-stone-800 font-logo text-sm sm:text-base text-white px-4 py-2 sm:px-8 sm:py-3 rounded-lg transition-colors inline-flex items-center justify-center gap-2"
             >
               I Nostri Servizi
               <ArrowRight className="size-4 sm:size-5" />
             </Link>
             <Link
               to="/contatti"
-              className="w-[210px] sm:w-auto sm:min-w-[240px] bg-accent-red/45 sm:bg-accent-red border border-accent-red sm:border-0 backdrop-blur-sm hover:bg-stone-800 font-logo text-sm sm:text-base text-white px-4 py-2 sm:px-8 sm:py-3 rounded-lg transition-colors inline-flex items-center justify-center gap-2"
+              className="w-[210px] sm:w-auto sm:min-w-[240px] bg-accent-red hover:bg-stone-800 font-logo text-sm sm:text-base text-white px-4 py-2 sm:px-8 sm:py-3 rounded-lg transition-colors inline-flex items-center justify-center gap-2"
             >
               Richiedi Preventivo
               <ArrowRight className="size-4 sm:size-5" />
