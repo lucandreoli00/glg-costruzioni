@@ -10,7 +10,7 @@ const supabase = createClient(
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-const SITE_URL = process.env.VITE_SITE_URL ?? "https://glgcostruzioni.it";
+const SITE_URL = process.env.VITE_SITE_URL ?? "https://www.glgcostruzioni.it";
 
 // Cerca un utente per email scorrendo tutte le pagine. listUsers pagina
 // a 50 di default: senza questo gli utenti oltre la prima pagina non
@@ -113,11 +113,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             <p>Gentile ${nome} ${cognome},</p>
             <p>È stato creato un account per accedere al portale clienti dove potrà seguire l'avanzamento del suo cantiere.</p>
             <p>Clicchi il pulsante qui sotto per impostare la sua password e accedere al portale.</p>
-            <a href="${linkData.properties.action_link}" style="display:inline-block;padding:12px 24px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:6px;margin:16px 0">
+            <a href="${SITE_URL}/set-password?token_hash=${linkData.properties.hashed_token}&type=recovery" style="display:inline-block;padding:12px 24px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:6px;margin:16px 0">
               Imposta la tua password
             </a>
             <p style="color:#666;font-size:13px;margin-top:32px">
-              Il link è valido per 24 ore. Per qualsiasi problema contatti GLG Costruzioni.
+              Il link è valido per 1 ora. Se è scaduto, usi "Password dimenticata?" nella pagina di accesso oppure contatti GLG Costruzioni.
             </p>
           </div>
         `,

@@ -13,6 +13,20 @@ export function SetPassword() {
   const navigate = useNavigate()
 
   useEffect(() => {
+    // Link delle email (reset/invito) sul nostro dominio: ?token_hash=...&type=recovery.
+    // Il codice monouso si usa solo qui, quando la pagina si apre davvero:
+    // i filtri antispam che visitano il link in anticipo non lo consumano.
+    const params = new URLSearchParams(window.location.search)
+    const tokenHash = params.get('token_hash')
+    if (tokenHash) {
+      window.history.replaceState(null, '', window.location.pathname)
+      supabase.auth
+        .verifyOtp({ token_hash: tokenHash, type: params.get('type') === 'invite' ? 'invite' : 'recovery' })
+        .then(({ error }) => {
+          if (error) setError('Il link è scaduto o è già stato usato. Richiedine uno nuovo da "Password dimenticata".')
+        })
+    }
+
     // Check for existing session immediately
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) setSessionReady(true)
@@ -24,9 +38,10 @@ export function SetPassword() {
     })
 
     // Fallback: redirect to login if still no session after 10 seconds
+    // (non se il link è scaduto: resta visibile il messaggio d'errore)
     const timeout = setTimeout(async () => {
       const { data: { session } } = await supabase.auth.getSession()
-      if (!session) navigate('/login')
+      if (!session && !tokenHash) navigate('/login')
     }, 10000)
 
     return () => {
