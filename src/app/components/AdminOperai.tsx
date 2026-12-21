@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { supabase } from '@/lib/supabase.ts'
 import { useAuth } from '@/context/AuthContext.tsx'
-import { ArrowLeft, HardHat, KeyRound, Plus, UserCheck, UserX } from 'lucide-react'
+import { ArrowLeft, HardHat, KeyRound, Mail, Plus, UserCheck, UserX } from 'lucide-react'
 import logo from '@/assets/glgLogo.svg'
 
 interface Operaio {
@@ -20,9 +20,9 @@ function suggerisciUsername(nome: string, cognome: string) {
   return [pulisci(nome), pulisci(cognome)].filter(Boolean).join('.')
 }
 
-async function chiamaApi(body: object) {
+async function chiamaApi(body: object, percorso = '/api/operai') {
   const { data: { session } } = await supabase.auth.getSession()
-  const res = await fetch('/api/operai', {
+  const res = await fetch(percorso, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -48,6 +48,7 @@ export function AdminOperai() {
   const [username, setUsername] = useState('')
   const [usernameToccato, setUsernameToccato] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [invioReport, setInvioReport] = useState(false)
   // Password appena generata: mostrata una volta sola
   const [credenziali, setCredenziali] = useState<{ username: string; password: string } | null>(null)
 
@@ -97,6 +98,18 @@ export function AdminOperai() {
     }
   }
 
+  // Report della settimana scorsa inviato solo all'admin che lo chiede
+  async function reportProva() {
+    setInvioReport(true)
+    try {
+      const data = await chiamaApi({}, '/api/report-settimanale')
+      alert(`Report inviato a ${data.destinatari.join(', ')}`)
+    } catch (err: any) {
+      alert('Errore: ' + err.message)
+    }
+    setInvioReport(false)
+  }
+
   async function cambiaStato(o: Operaio) {
     const azione = o.attivo ? 'disattiva' : 'riattiva'
     if (!confirm(`${o.attivo ? 'Disattivare' : 'Riattivare'} ${o.nome} ${o.cognome}?`)) return
@@ -129,12 +142,22 @@ export function AdminOperai() {
             <h1 className="font-logo text-3xl text-stone-700 mb-1">Operai</h1>
             <p className="font-logo text-gray-500">Accessi all'app ore</p>
           </div>
-          <button
-            onClick={() => setShowForm(!showForm)}
-            className="font-logo bg-accent-red hover:bg-stone-800 text-white px-4 py-2 rounded-lg transition-colors inline-flex items-center gap-2 text-sm"
-          >
-            <Plus className="size-4" /> Nuovo operaio
-          </button>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              onClick={reportProva}
+              disabled={invioReport}
+              title="Invia a te il report della settimana scorsa"
+              className="font-logo border border-gray-300 hover:border-accent-red text-stone-700 px-4 py-2 rounded-lg transition-colors inline-flex items-center gap-2 text-sm disabled:opacity-60"
+            >
+              <Mail className="size-4" /> {invioReport ? 'Invio...' : 'Report di prova'}
+            </button>
+            <button
+              onClick={() => setShowForm(!showForm)}
+              className="font-logo bg-accent-red hover:bg-stone-800 text-white px-4 py-2 rounded-lg transition-colors inline-flex items-center gap-2 text-sm"
+            >
+              <Plus className="size-4" /> Nuovo operaio
+            </button>
+          </div>
         </div>
 
         {credenziali && (

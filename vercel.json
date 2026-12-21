@@ -1,4 +1,10 @@
 {
+  "crons": [
+    {
+      "path": "/api/report-settimanale",
+      "schedule": "0 6 * * 1"
+    }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",
