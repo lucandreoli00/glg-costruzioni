@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 import { supabase } from '@/lib/supabase.ts'
 import { openDocumento, docPath, sanitizeFilename } from '@/lib/storage.ts'
 import { useAuth } from '@/context/AuthContext.tsx'
-import { ArrowLeft, LogOut, Upload, Trash2, Eye, EyeOff, Users, FileText, Image, File, UserPlus } from 'lucide-react'
+import { ArrowLeft, LogOut, Upload, Trash2, Eye, EyeOff, Users, FileText, Image, File, UserPlus, Folder, FolderPlus, Pencil } from 'lucide-react'
 import logo from '@/assets/glgLogo.svg'
 
 interface Cantiere {
@@ -23,7 +23,10 @@ interface Documento {
   created_at: string
   caricato_da: string
   eliminato_da_cliente?: boolean
+  cartella_id: string | null
 }
+
+interface Cartella { id: string; nome: string }
 
 interface Cliente {
   id: string
@@ -40,6 +43,8 @@ export function AdminCantiere() {
 
   const [cantiere, setCantiere] = useState<Cantiere | null>(null)
   const [documenti, setDocumenti] = useState<Documento[]>([])
+  const [cartelle, setCartelle] = useState<Cartella[]>([])
+  const [cartellaUpload, setCartellaUpload] = useState('') // '' = senza cartella
   const [clienti, setClienti] = useState<Cliente[]>([])
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
@@ -67,15 +72,18 @@ export function AdminCantiere() {
     const [
       { data: cant },
       { data: docs },
-      { data: cu }
+      { data: cu },
+      { data: cart }
     ] = await Promise.all([
       supabase.from('cantieri').select('*, cantieri_note(note)').eq('id', id).single(),
       supabase.from('documenti').select('*').eq('cantiere_id', id).order('created_at', { ascending: false }),
-      supabase.from('cantieri_utenti').select('*, profiles(nome, cognome, azienda)').eq('cantiere_id', id)
+      supabase.from('cantieri_utenti').select('*, profiles(nome, cognome, azienda)').eq('cantiere_id', id),
+      supabase.from('cartelle_documenti').select('id, nome').eq('cantiere_id', id).order('nome')
     ])
 
     setCantiere(cant)
     setDocumenti(docs || [])
+    setCartelle(cart || [])
     setClienti((cu || []).map((c: any) => ({
       id: c.user_id,
       nome: c.profiles.nome,
@@ -129,7 +137,8 @@ export function AdminCantiere() {
       tipo,
       url: path,
       visibile: false,
-      caricato_da: user!.id
+      caricato_da: user!.id,
+      cartella_id: cartellaUpload || null
     })
 
     fetchAll()
@@ -141,6 +150,36 @@ export function AdminCantiere() {
     await supabase.from('documenti')
       .update({ visibile: !doc.visibile })
       .eq('id', doc.id)
+    fetchAll()
+  }
+
+  // --- Cartelle (un livello per cantiere) ---
+
+  async function nuovaCartella() {
+    const nome = prompt('Nome della nuova cartella')?.trim()
+    if (!nome) return
+    const { error } = await supabase.from('cartelle_documenti').insert({ cantiere_id: id, nome })
+    if (error) alert(error.code === '23505' ? 'Esiste già una cartella con questo nome' : 'Errore: ' + error.message)
+    fetchAll()
+  }
+
+  async function rinominaCartella(c: Cartella) {
+    const nome = prompt('Nuovo nome della cartella', c.nome)?.trim()
+    if (!nome || nome === c.nome) return
+    const { error } = await supabase.from('cartelle_documenti').update({ nome }).eq('id', c.id)
+    if (error) alert(error.code === '23505' ? 'Esiste già una cartella con questo nome' : 'Errore: ' + error.message)
+    fetchAll()
+  }
+
+  async function eliminaCartella(c: Cartella) {
+    if (!confirm(`Eliminare la cartella "${c.nome}"? I documenti non vengono cancellati: restano "Senza cartella".`)) return
+    await supabase.from('cartelle_documenti').delete().eq('id', c.id)
+    if (cartellaUpload === c.id) setCartellaUpload('')
+    fetchAll()
+  }
+
+  async function spostaDocumento(doc: Documento, cartellaId: string) {
+    await supabase.from('documenti').update({ cartella_id: cartellaId || null }).eq('id', doc.id)
     fetchAll()
   }
 
@@ -334,17 +373,55 @@ export function AdminCantiere() {
                     onChange={uploadDocumento}
                     accept=".pdf,.dwg,.jpg,.jpeg,.png,.webp,.xlsx,.xls"
                   />
+                  <div className="flex flex-wrap items-center gap-2 mt-4 font-logo text-sm">
+                    <label className="text-gray-500">Carica in:</label>
+                    <select value={cartellaUpload} onChange={e => setCartellaUpload(e.target.value)}
+                      className="border border-gray-300 rounded-lg px-2 py-1">
+                      <option value="">Senza cartella</option>
+                      {cartelle.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                    </select>
+                    <button onClick={nuovaCartella}
+                      className="inline-flex items-center gap-1 text-accent-red hover:text-stone-800 ml-auto">
+                      <FolderPlus className="size-4" /> Nuova cartella
+                    </button>
+                  </div>
                 </div>
 
                 {/* Lista documenti */}
-                {documenti.length === 0 ? (
+                {documenti.length === 0 && cartelle.length === 0 ? (
                   <div className="text-center py-12 bg-white rounded-lg shadow-sm">
                     <FileText className="size-12 text-gray-300 mx-auto mb-3" />
                     <p className="font-logo text-gray-400">Nessun documento caricato</p>
                   </div>
                 ) : (
-                  <div className="bg-white rounded-lg shadow-sm divide-y divide-gray-100">
-                    {documenti.map(doc => {
+                  <div className="space-y-4">
+                  {[...cartelle, null].map(cart => {
+                    // Senza cartella: anche se la cartella non risulta (es. campo assente)
+                    const docs = documenti.filter(d => cart
+                      ? d.cartella_id === cart.id
+                      : !cartelle.some(c => c.id === d.cartella_id))
+                    if (!cart && !docs.length) return null
+                    return (
+                  <div key={cart?.id ?? 'nessuna'} className="bg-white rounded-lg shadow-sm">
+                    {cartelle.length > 0 && (
+                      <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100 bg-gray-50 rounded-t-lg">
+                        <Folder className="size-4 text-gray-400" />
+                        <span className="font-logo text-sm font-medium text-stone-700 flex-1">
+                          {cart?.nome ?? 'Senza cartella'} <span className="text-gray-400">({docs.length})</span>
+                        </span>
+                        {cart && (
+                          <>
+                            <button onClick={() => rinominaCartella(cart)} title="Rinomina"
+                              className="text-gray-400 hover:text-accent-red p-1"><Pencil className="size-4" /></button>
+                            <button onClick={() => eliminaCartella(cart)} title="Elimina cartella"
+                              className="text-gray-400 hover:text-red-500 p-1"><Trash2 className="size-4" /></button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  <div className="divide-y divide-gray-100">
+                    {docs.length === 0 && <p className="font-logo text-sm text-gray-400 p-4">Cartella vuota</p>}
+                    {docs.map(doc => {
                       const daCliente = clienti.some(c => c.id === doc.caricato_da)
                       return (
                       <div key={doc.id} className="flex items-center justify-between p-4">
@@ -370,18 +447,24 @@ export function AdminCantiere() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
-                          {!daCliente && (
-                            <button
-                              onClick={() => toggleVisibilita(doc)}
-                              className={`font-logo text-xs px-3 py-1 rounded-full transition-colors inline-flex items-center gap-1 ${
-                                doc.visibile
-                                  ? 'bg-green-100 text-green-700 hover:bg-green-200'
-                                  : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-                              }`}
-                            >
-                              {doc.visibile ? <><Eye className="size-3" /> Visibile</> : <><EyeOff className="size-3" /> Nascosto</>}
-                            </button>
+                          {cartelle.length > 0 && (
+                            <select value={doc.cartella_id ?? ''} onChange={e => spostaDocumento(doc, e.target.value)}
+                              title="Sposta in cartella"
+                              className="font-logo text-xs border border-gray-200 rounded-lg px-1 py-1 max-w-32">
+                              <option value="">Senza cartella</option>
+                              {cartelle.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                            </select>
                           )}
+                          <button
+                            onClick={() => toggleVisibilita(doc)}
+                            className={`font-logo text-xs px-3 py-1 rounded-full transition-colors inline-flex items-center gap-1 ${
+                              doc.visibile
+                                ? 'bg-green-100 text-green-700 hover:bg-green-200'
+                                : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                            }`}
+                          >
+                            {doc.visibile ? <><Eye className="size-3" /> Visibile agli operai</> : <><EyeOff className="size-3" /> Solo ufficio</>}
+                          </button>
                             <button
                              onClick={() => openDocumento(doc.id).catch((e: any) => alert(e.message))}
                                 className="text-gray-400 hover:text-accent-red transition-colors p-1"
@@ -397,6 +480,10 @@ export function AdminCantiere() {
                         </div>
                       </div>
                     )})}
+                  </div>
+                  </div>
+                    )
+                  })}
                   </div>
                 )}
               </div>

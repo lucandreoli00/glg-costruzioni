@@ -95,7 +95,7 @@ export function PortaleDettaglio() {
       nome: file.name,
       tipo,
       url: path,
-      visibile: true,
+      visibile: false, // "visibile" = visibile agli operai: lo decide l'ufficio
       caricato_da: user!.id
     })
 

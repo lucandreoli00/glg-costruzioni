@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, ExternalLink, FileText, MapPin } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ExternalLink, MapPin } from 'lucide-react'
 import { supabase } from '@/lib/supabase.ts'
-import { openDocumento } from '@/lib/storage.ts'
 import type { Cantiere, Dati } from './dati.ts'
 import { fmtOre } from './date.ts'
+import { Documenti, type Cartella, type Doc } from './Documenti.tsx'
 
 // Cantieri per l'ufficio: elenco completo e scheda con documenti, clienti e ore.
 
@@ -40,10 +40,10 @@ export function CantieriUfficio({ dati }: { dati: Dati }) {
   )
 }
 
-interface Documento { id: string; nome: string; tipo: string; visibile: boolean; created_at: string; eliminato_da_cliente: boolean }
 interface Scheda {
   note: string | null
-  documenti: Documento[]
+  documenti: Doc[]
+  cartelle: Cartella[]
   clienti: { nome: string; cognome: string; azienda: string | null }[]
   ore: { user_id: string; ore: number }[]
   operai: Map<string, string>
@@ -56,26 +56,29 @@ function Scheda({ cantiere: c, dati, onChiudi }: { cantiere: Cantiere; dati: Dat
   useEffect(() => {
     Promise.all([
       supabase.from('cantieri_note').select('note').eq('cantiere_id', c.id).maybeSingle(),
-      supabase.from('documenti').select('id, nome, tipo, visibile, created_at, eliminato_da_cliente')
+      supabase.from('documenti').select('id, nome, cartella_id, visibile, created_at, eliminato_da_cliente')
         .eq('cantiere_id', c.id).order('created_at', { ascending: false }),
+      supabase.from('cartelle_documenti').select('id, nome').eq('cantiere_id', c.id).order('nome'),
       supabase.from('cantieri_utenti').select('profiles(nome, cognome, azienda)').eq('cantiere_id', c.id),
       supabase.from('registro_ore').select('user_id, ore').eq('cantiere_id', c.id),
       supabase.from('profiles').select('id, nome, cognome').eq('ruolo', 'operaio'),
-    ]).then(([n, d, u, r, o]) => {
-      if (n.error || d.error || u.error || r.error || o.error) { setErrore('Impossibile caricare il cantiere.'); return }
+    ]).then(([n, d, k, u, r, o]) => {
+      if (n.error || d.error || k.error || u.error || r.error || o.error) { setErrore('Impossibile caricare il cantiere.'); return }
       setS({
         note: n.data?.note ?? null,
-        documenti: d.data,
+        documenti: d.data.map((x) => ({
+          id: x.id, nome: x.nome, cartella_id: x.cartella_id,
+          info: new Date(x.created_at).toLocaleDateString('it-IT')
+            + (x.visibile ? ' · visibile agli operai' : ' · solo ufficio')
+            + (x.eliminato_da_cliente ? ' · rimosso dal cliente' : ''),
+        })),
+        cartelle: k.data,
         clienti: u.data.flatMap((x) => (x.profiles ? [x.profiles as unknown as Scheda['clienti'][number]] : [])),
         ore: r.data,
         operai: new Map(o.data.map((x) => [x.id, `${x.cognome} ${x.nome}`])),
       })
     })
   }, [c.id])
-
-  async function apri(d: Documento) {
-    try { await openDocumento(d.id) } catch (e: any) { alert(e.message) }
-  }
 
   // Ore totali sul cantiere, per operaio
   const perOperaio = new Map<string, number>()
@@ -108,20 +111,7 @@ function Scheda({ cantiere: c, dati, onChiudi }: { cantiere: Cantiere; dati: Dat
 
           <h2 className="text-lg font-bold mt-6 mb-2">Documenti ({s.documenti.length})</h2>
           {s.documenti.length === 0 && <p className="text-stone-500 text-sm">Nessun documento.</p>}
-          {s.documenti.map((d) => (
-            <button key={d.id} onClick={() => apri(d)}
-              className="w-full text-left border border-stone-200 rounded-xl p-3 mb-2 flex items-center gap-3">
-              <FileText className="size-5 text-stone-400 shrink-0" />
-              <span className="flex-1 min-w-0">
-                <span className="block font-semibold truncate">{d.nome}</span>
-                <span className="text-xs text-stone-500">
-                  {new Date(d.created_at).toLocaleDateString('it-IT')}
-                  {d.visibile ? ' · visibile al cliente' : ' · solo ufficio'}
-                  {d.eliminato_da_cliente && ' · rimosso dal cliente'}
-                </span>
-              </span>
-            </button>
-          ))}
+          <Documenti docs={s.documenti} cartelle={s.cartelle} />
 
           <h2 className="text-lg font-bold mt-6 mb-2">Clienti</h2>
           {s.clienti.length === 0 && <p className="text-stone-500 text-sm">Nessun cliente collegato.</p>}

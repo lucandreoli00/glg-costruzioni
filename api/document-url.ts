@@ -48,16 +48,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(404).json({ error: "Documento non trovato" });
   }
 
-  // 3. Autorizzazione: admin OPPURE membro del cantiere
-  //    AND (documento visibile OPPURE è stato caricato dall'utente stesso)
+  // 3. Autorizzazione: admin, OPPURE operaio attivo su documento visibile di cantiere attivo,
+  //    OPPURE membro del cantiere AND (documento visibile OPPURE caricato da lui)
   const { data: profile } = await admin
     .from("profiles")
-    .select("ruolo")
+    .select("ruolo, attivo")
     .eq("id", user.id)
     .single();
   const isAdmin = profile?.ruolo === "admin";
 
-  if (!isAdmin) {
+  if (profile?.ruolo === "operaio") {
+    const { data: cantiere } = await admin
+      .from("cantieri")
+      .select("stato")
+      .eq("id", doc.cantiere_id)
+      .single();
+    if (!profile.attivo || doc.visibile !== true || cantiere?.stato !== "attivo") {
+      return res.status(403).json({ error: "Non autorizzato" });
+    }
+  } else if (!isAdmin) {
     const { data: membership } = await admin
       .from("cantieri_utenti")
       .select("user_id")
