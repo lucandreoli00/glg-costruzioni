@@ -27,8 +27,10 @@ export function Login() {
     e.preventDefault()
     setErrore('')
     setAttesa(true)
+    // Operai: nome utente; ufficio: la propria email
+    const accesso = username.trim().toLowerCase()
     const { error } = await supabase.auth.signInWithPassword({
-      email: `${username.trim().toLowerCase()}@${DOMINIO}`,
+      email: accesso.includes('@') ? accesso : `${accesso}@${DOMINIO}`,
       password,
     })
     if (error) {
@@ -42,7 +44,7 @@ export function Login() {
       <h1 className="text-2xl font-bold text-center mb-6">Registro ore</h1>
       <form onSubmit={entra} className="space-y-4">
         <div>
-          <label className="block text-sm font-semibold mb-1">Nome utente</label>
+          <label className="block text-sm font-semibold mb-1">Nome utente <span className="font-normal text-stone-400">(ufficio: email)</span></label>
           <input
             required autoCapitalize="none" autoCorrect="off" autoComplete="username" placeholder="mario.rossi"
             value={username} onChange={(e) => setUsername(e.target.value)} className={campo}

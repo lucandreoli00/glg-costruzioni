@@ -6,6 +6,7 @@ import { Login, NuovaPassword } from './Accesso.tsx'
 import { Calendario } from './Calendario.tsx'
 import { Cantieri } from './Cantieri.tsx'
 import { Giornata } from './Giornata.tsx'
+import { Ufficio } from './Ufficio.tsx'
 import {
   applica, cancellaLocale, DATI_VUOTI, invia, leggiLocale, registraEsiti, scarica, scarta, scriviLocale,
   ULTIMO_UTENTE, type Dati, type Riga,
@@ -110,6 +111,7 @@ export function App() {
   }
 
   const p = dati.profilo
+  if (p?.ruolo === 'admin') return <Ufficio dati={dati} onEsci={esci} />
   if (p && (p.ruolo !== 'operaio' || !p.attivo)) {
     return (
       <div className="min-h-dvh flex flex-col items-center justify-center p-8 text-center font-logo text-stone-700">

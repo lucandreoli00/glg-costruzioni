@@ -9,9 +9,9 @@ interface Props {
   onApri: (data: string) => void
 }
 
-const SETTIMANA = ['L', 'M', 'M', 'G', 'V', 'S', 'D']
+export const SETTIMANA = ['L', 'M', 'M', 'G', 'V', 'S', 'D']
 
-function spostaMese(mese: string, delta: number) {
+export function spostaMese(mese: string, delta: number) {
   const d = daIso(`${mese}-01`)
   d.setMonth(d.getMonth() + delta)
   return iso(d).slice(0, 7)
