@@ -10,6 +10,7 @@ import { Portale } from "./components/Portale";
 import { PortaleDettaglio } from "./components/PortaleDettaglio";
 import { Admin } from "./components/Admin";
 import { AdminCantiere } from "./components/AdminCantiere";
+import { AdminOperai } from "./components/AdminOperai";
 import { CambiaPassword } from "./components/CambiaPassword";
 import { ResetPassword } from "./components/ResetPassword";
 import { PrivacyPolicy } from "./components/PrivacyPolicy";
@@ -53,6 +54,10 @@ export const router = createBrowserRouter([
   {
     path: "admin/cantiere/:id",
     Component: AdminCantiere,
+  },
+  {
+    path: "/admin/operai",
+    Component: AdminOperai,
   },
   { 
     path: "/cambia-password", Component: CambiaPassword

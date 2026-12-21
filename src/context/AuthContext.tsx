@@ -7,7 +7,7 @@ interface Profile {
   nome: string
   cognome: string
   azienda: string | null
-  ruolo: 'admin' | 'cliente'
+  ruolo: 'admin' | 'cliente' | 'operaio'
 }
 
 interface AuthContextType {

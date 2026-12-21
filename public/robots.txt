@@ -7,5 +7,6 @@ Disallow: /set-password
 Disallow: /reset-password
 Disallow: /cambia-password
 Disallow: /api/
+Disallow: /app
 
 Sitemap: https://www.glgcostruzioni.it/sitemap.xml

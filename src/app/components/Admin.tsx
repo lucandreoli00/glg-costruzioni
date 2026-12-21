@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { supabase } from '@/lib/supabase.ts'
 import { useAuth } from '@/context/AuthContext.tsx'
-import { FolderOpen, Users, Plus, LogOut, FileText, Pencil, Trash2 } from 'lucide-react'
+import { FolderOpen, Users, Plus, LogOut, FileText, Pencil, Trash2, HardHat } from 'lucide-react'
 import logo from '@/assets/glgLogo.svg'
 
 interface Cantiere {
@@ -121,13 +121,22 @@ export function Admin() {
             <h1 className="font-logo text-3xl text-stone-700 mb-1">Pannello Admin</h1>
             <p className="font-logo text-gray-500">Gestisci cantieri, documenti e clienti</p>
           </div>
-          <button
-            onClick={() => setShowForm(!showForm)}
-            className="font-logo bg-accent-red hover:bg-stone-800 text-white px-4 py-2 rounded-lg transition-colors inline-flex items-center gap-2 text-sm"
-          >
-            <Plus className="size-4" />
-            Nuovo Cantiere
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={() => navigate('/admin/operai')}
+              className="font-logo text-stone-700 border border-gray-300 bg-white hover:border-stone-800 px-4 py-2 rounded-lg transition-colors inline-flex items-center gap-2 text-sm"
+            >
+              <HardHat className="size-4" />
+              Operai
+            </button>
+            <button
+              onClick={() => setShowForm(!showForm)}
+              className="font-logo bg-accent-red hover:bg-stone-800 text-white px-4 py-2 rounded-lg transition-colors inline-flex items-center gap-2 text-sm"
+            >
+              <Plus className="size-4" />
+              Nuovo Cantiere
+            </button>
+          </div>
         </div>
 
         {/* Form nuovo cantiere */}

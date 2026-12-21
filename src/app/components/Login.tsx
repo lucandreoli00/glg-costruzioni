@@ -30,6 +30,7 @@ export function Login() {
       .single()
 
     if (profile?.ruolo === 'admin') navigate('/admin')
+    else if (profile?.ruolo === 'operaio') window.location.href = '/app/'
     else navigate('/portale')
 
   } catch (err: any) {
