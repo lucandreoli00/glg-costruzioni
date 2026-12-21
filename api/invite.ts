@@ -35,6 +35,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  // Solo un admin autenticato può invitare
+  const token = (req.headers.authorization || "").replace("Bearer ", "");
+  if (!token) return res.status(401).json({ error: "Non autenticato" });
+  const {
+    data: { user },
+    error: userErr,
+  } = await supabase.auth.getUser(token);
+  if (userErr || !user) {
+    return res.status(401).json({ error: "Sessione non valida" });
+  }
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("ruolo")
+    .eq("id", user.id)
+    .single();
+  if (profile?.ruolo !== "admin") {
+    return res.status(403).json({ error: "Non autorizzato" });
+  }
+
   const { email, nome, cognome, azienda, cantiere_id } = req.body;
 
   if (!email || !nome || !cognome || !cantiere_id) {
@@ -69,10 +88,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       sendLink = true;
     }
 
-    await supabase.from("cantieri_utenti").upsert(
+    const { error: linkCantiereError } = await supabase.from("cantieri_utenti").upsert(
       { cantiere_id, user_id: userId, ruolo_cantiere: "cliente" },
       { onConflict: "cantiere_id,user_id" }
     );
+    if (linkCantiereError) throw linkCantiereError;
 
     if (sendLink) {
       // Genera link firmato con token — il click crea una sessione valida direttamente

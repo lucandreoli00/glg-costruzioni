@@ -157,9 +157,13 @@ export function AdminCantiere() {
   setInviting(true)
 
   try {
+    const { data: { session } } = await supabase.auth.getSession()
     const res = await fetch('/api/invite', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session?.access_token ?? ''}`,
+      },
       body: JSON.stringify({
         email: emailInvito,
         nome: nomeInvito,
