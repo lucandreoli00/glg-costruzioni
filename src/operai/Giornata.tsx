@@ -303,8 +303,8 @@ export function Giornata({ data, dati, onSalva, onScarta, onChiudi }: Props) {
         {finali.map((r, i) => (
           <div key={r.id} className="border-2 border-stone-200 rounded-xl p-3 mb-2 flex items-start gap-2">
             <button disabled={!modificabile} onClick={() => modificaRiga(i)} className="flex-1 text-left">
-              <span className="flex justify-between font-bold">
-                <span>{nomeCantiere(r.cantiere_id)}</span><span>{fmtOre(oreRiga(r))} h</span>
+              <span className="flex justify-between gap-2 font-bold">
+                <span>{nomeCantiere(r.cantiere_id)}</span><span className="whitespace-nowrap">{fmtOre(oreRiga(r))} h</span>
               </span>
               <span className="block text-sm text-stone-500">
                 {r.ora_inizio}–{r.ora_fine} · {nomeCategoria(r.categoria_id)}
