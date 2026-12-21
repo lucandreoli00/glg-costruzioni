@@ -11,7 +11,7 @@ interface Cantiere {
   nome: string
   indirizzo: string
   stato: string
-  note_interne: string
+  cantieri_note: { note: string } | null
 }
 
 interface Documento {
@@ -69,7 +69,7 @@ export function AdminCantiere() {
       { data: docs },
       { data: cu }
     ] = await Promise.all([
-      supabase.from('cantieri').select('*').eq('id', id).single(),
+      supabase.from('cantieri').select('*, cantieri_note(note)').eq('id', id).single(),
       supabase.from('documenti').select('*').eq('cantiere_id', id).order('created_at', { ascending: false }),
       supabase.from('cantieri_utenti').select('*, profiles(nome, cognome, azienda)').eq('cantiere_id', id)
     ])
@@ -274,9 +274,9 @@ export function AdminCantiere() {
                 <div>
                   <h1 className="font-logo text-3xl text-stone-700 mb-1">{cantiere?.nome}</h1>
                   <p className="font-logo text-gray-500">{cantiere?.indirizzo}</p>
-                  {cantiere?.note_interne && (
+                  {cantiere?.cantieri_note?.note && (
                     <p className="font-logo text-sm text-amber-700 bg-amber-50 px-3 py-1 rounded mt-2">
-                      Note: {cantiere.note_interne}
+                      Note: {cantiere.cantieri_note.note}
                     </p>
                   )}
                 </div>

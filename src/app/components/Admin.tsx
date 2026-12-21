@@ -77,7 +77,12 @@ export function Admin() {
   async function creaCantiere(e: React.FormEvent) {
     e.preventDefault()
     setSaving(true)
-    const { error } = await supabase.from('cantieri').insert(nuovoCantiere)
+    // Le note interne stanno in una tabella leggibile solo dall'admin
+    const { note_interne, ...dati } = nuovoCantiere
+    const { data, error } = await supabase.from('cantieri').insert(dati).select('id').single()
+    if (!error && note_interne.trim()) {
+      await supabase.from('cantieri_note').insert({ cantiere_id: data.id, note: note_interne.trim() })
+    }
     if (!error) {
       setShowForm(false)
       setNuovoCantiere({ nome: '', indirizzo: '', stato: 'attivo', data_inizio: '', note_interne: '' })
