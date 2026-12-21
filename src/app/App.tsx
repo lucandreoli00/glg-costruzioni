@@ -10,7 +10,10 @@ export default function App() {
         window.location.href = '/set-password'
       }
       if (event === 'SIGNED_IN') {
-        if (session?.user?.user_metadata?.password_set === false) {
+        // Operai: la nuova password la chiede l'app su /app/
+        if (session?.user?.email?.endsWith('@operai.glgcostruzioni.it')) {
+          window.location.href = '/app/'
+        } else if (session?.user?.user_metadata?.password_set === false) {
           if (window.location.pathname !== '/set-password') {
             window.location.href = '/set-password'
           }

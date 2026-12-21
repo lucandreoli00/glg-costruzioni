@@ -19,7 +19,12 @@ export function Login() {
   setLoading(true)
 
   try {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+    // Gli operai entrano con il nome utente (es. mario.rossi): stesso dominio interno dell'app
+    const accesso = email.trim().toLowerCase()
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: accesso.includes('@') ? accesso : `${accesso}@operai.glgcostruzioni.it`,
+      password,
+    })
     if (error) throw error
 
     // recupera il profilo direttamente dopo il login
@@ -34,7 +39,7 @@ export function Login() {
     else navigate('/portale')
 
   } catch (err: any) {
-    setError('Email o password non corretti')
+    setError('Credenziali non corrette')
   } finally {
     setLoading(false)
   }
@@ -64,10 +69,12 @@ export function Login() {
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Email
+              Email o nome utente
             </label>
             <input
-              type="email"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
               value={email}
               onChange={e => setEmail(e.target.value)}
               required
