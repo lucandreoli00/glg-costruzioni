@@ -1,12 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { randomBytes } from "crypto";
-
-const supabase = createClient(
-  process.env.VITE_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+import { supabaseAdmin as supabase, verificaAdmin } from "./_lib/admin.js";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -36,28 +31,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   // Solo un admin autenticato può invitare
-  const token = (req.headers.authorization || "").replace("Bearer ", "");
-  if (!token) return res.status(401).json({ error: "Non autenticato" });
-  const {
-    data: { user },
-    error: userErr,
-  } = await supabase.auth.getUser(token);
-  if (userErr || !user) {
-    return res.status(401).json({ error: "Sessione non valida" });
-  }
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("ruolo")
-    .eq("id", user.id)
-    .single();
-  if (profile?.ruolo !== "admin") {
-    return res.status(403).json({ error: "Non autorizzato" });
-  }
+  const admin = await verificaAdmin(req);
+  if (Array.isArray(admin)) return res.status(admin[0]).json({ error: admin[1] });
 
   const { email, nome, cognome, azienda, cantiere_id } = req.body;
 
   if (!email || !nome || !cognome || !cantiere_id) {
     return res.status(400).json({ error: "Campi obbligatori mancanti" });
+  }
+  // Gli account operai non sono clienti e il loro dominio non riceve posta
+  if (String(email).toLowerCase().endsWith("@operai.glgcostruzioni.it")) {
+    return res.status(400).json({ error: "Indirizzo riservato agli operai" });
   }
 
   try {
