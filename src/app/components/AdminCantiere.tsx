@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 import { supabase } from '@/lib/supabase.ts'
 import { openDocumento, docPath, sanitizeFilename } from '@/lib/storage.ts'
 import { useAuth } from '@/context/AuthContext.tsx'
-import { ArrowLeft, LogOut, Upload, Trash2, Eye, EyeOff, Users, FileText, Image, File, UserPlus, Folder, FolderPlus, Pencil } from 'lucide-react'
+import { ArrowLeft, LogOut, Upload, Trash2, Eye, EyeOff, Users, FileText, Image, File, UserPlus, Folder, FolderPlus, FolderUp, Pencil } from 'lucide-react'
 import logo from '@/assets/glgLogo.svg'
 
 interface Cantiere {
@@ -36,6 +36,22 @@ interface Cliente {
   ruolo_cantiere: string
 }
 
+// Formati accettati: tipo in tabella e MIME per lo storage (per i DWG il browser ne invia
+// di diversi, o nessuno, e lo storage li rifiuterebbe)
+const FORMATI: Record<string, [tipo: string, mime: string]> = {
+  pdf: ['pdf', 'application/pdf'],
+  dwg: ['dwg', 'application/octet-stream'],
+  jpg: ['img', 'image/jpeg'],
+  jpeg: ['img', 'image/jpeg'],
+  png: ['img', 'image/png'],
+  webp: ['img', 'image/webp'],
+  xlsx: ['excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+  xls: ['excel', 'application/vnd.ms-excel'],
+}
+const MAX_BYTE = 20 * 1024 * 1024 // limite del bucket
+
+const estensione = (nome: string) => nome.split('.').pop()?.toLowerCase() ?? ''
+
 export function AdminCantiere() {
   const { id } = useParams()
   const { user, profile, isAdmin, loading: authLoading } = useAuth()
@@ -47,7 +63,7 @@ export function AdminCantiere() {
   const [cartellaUpload, setCartellaUpload] = useState('') // '' = senza cartella
   const [clienti, setClienti] = useState<Cliente[]>([])
   const [loading, setLoading] = useState(true)
-  const [uploading, setUploading] = useState(false)
+  const [avanzamento, setAvanzamento] = useState<{ fatti: number; totale: number } | null>(null) // null = fermo
   const [showInvita, setShowInvita] = useState(false)
   const [modoInvito, setModoInvito] = useState<'esistente' | 'nuovo'>('esistente')
   const [utentiEsistenti, setUtentiEsistenti] = useState<{id: string, nome: string, cognome: string, azienda: string | null}[]>([])
@@ -60,6 +76,7 @@ export function AdminCantiere() {
   const [tab, setTab] = useState<'documenti' | 'clienti' | 'log'>('documenti')
   const [log, setLog] = useState<any[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const cartellaInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (authLoading) return
@@ -104,46 +121,75 @@ export function AdminCantiere() {
     setLog(data || [])
   }
 
-  async function uploadDocumento(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
+  // Uno o più file, oppure un'intera cartella del computer. Le cartelle qui hanno un solo
+  // livello: "Progetto/Impianti/x.pdf" finisce nella cartella "Progetto / Impianti".
+  async function caricaFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const scelti = Array.from(e.target.files ?? [])
+      .filter(f => !/^(\.|~\$|thumbs\.db$|desktop\.ini$)/i.test(f.name)) // file di sistema e temporanei
+    e.target.value = ''
+    if (!scelti.length) return
 
-    setUploading(true)
+    const idCartelle = new Map(cartelle.map(c => [c.nome, c.id]))
+    const scartati: string[] = []
 
-    // Determina il tipo
-    const ext = file.name.split('.').pop()?.toLowerCase() || ''
-    const tipo = ['jpg', 'jpeg', 'png', 'webp'].includes(ext) ? 'img'
-      : ext === 'pdf' ? 'pdf'
-      : ext === 'dwg' ? 'dwg'
-      : ['xlsx', 'xls'].includes(ext) ? 'excel'
-      : 'altro'
-
-    // Upload su Supabase Storage
-    const path = `${id}/${Date.now()}_${sanitizeFilename(file.name)}`
-    const { error: uploadError } = await supabase.storage
-      .from('documenti')
-      .upload(path, file)
-
-    if (uploadError) {
-      console.error(uploadError)
-      setUploading(false)
-      return
+    for (const [i, file] of scelti.entries()) {
+      setAvanzamento({ fatti: i, totale: scelti.length })
+      try {
+        await caricaUno(file, idCartelle)
+      } catch (err: any) {
+        scartati.push(`${file.webkitRelativePath || file.name}: ${err.message}`)
+      }
     }
 
+    setAvanzamento(null)
+    fetchAll()
+    if (scartati.length) {
+      const altri = scartati.length > 15 ? `\n…e altri ${scartati.length - 15}` : ''
+      alert(`Caricati ${scelti.length - scartati.length} file su ${scelti.length}. Non caricati:\n\n${scartati.slice(0, 15).join('\n')}${altri}`)
+    }
+  }
+
+  async function caricaUno(file: File, idCartelle: Map<string, string>) {
+    const formato = FORMATI[estensione(file.name)]
+    if (!formato) throw new Error('formato non ammesso')
+    if (file.size > MAX_BYTE) throw new Error('supera i 20 MB')
+    const [tipo, mime] = formato
+
+    const percorso = file.webkitRelativePath.split('/').slice(0, -1)
+    const cartellaId = percorso.length
+      ? await trovaOCreaCartella(percorso.join(' / ').slice(0, 60).trim(), idCartelle)
+      : cartellaUpload || null
+
+    const path = `${id}/${crypto.randomUUID()}_${sanitizeFilename(file.name)}`
+    const { error: erroreFile } = await supabase.storage
+      .from('documenti')
+      .upload(path, new Blob([file], { type: mime }))
+    if (erroreFile) throw erroreFile
+
     // Salva in DB (salviamo il path, non l'URL pubblico)
-    await supabase.from('documenti').insert({
+    const { error } = await supabase.from('documenti').insert({
       cantiere_id: id,
       nome: file.name,
       tipo,
       url: path,
       visibile: false,
       caricato_da: user!.id,
-      cartella_id: cartellaUpload || null
+      cartella_id: cartellaId
     })
+    if (error) {
+      await supabase.storage.from('documenti').remove([path]) // niente file orfani
+      throw error
+    }
+  }
 
-    fetchAll()
-    setUploading(false)
-    if (fileInputRef.current) fileInputRef.current.value = ''
+  async function trovaOCreaCartella(nome: string, idCartelle: Map<string, string>) {
+    const esistente = idCartelle.get(nome)
+    if (esistente) return esistente
+    const { data, error } = await supabase.from('cartelle_documenti')
+      .insert({ cantiere_id: id, nome }).select('id').single()
+    if (error) throw error
+    idCartelle.set(nome, data.id)
+    return data.id as string
   }
 
   async function toggleVisibilita(doc: Documento) {
@@ -353,25 +399,37 @@ export function AdminCantiere() {
               <div>
                 {/* Upload */}
                 <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-                  <h2 className="font-logo text-lg text-stone-700 mb-4">Carica Documento</h2>
-                  <div
+                  <h2 className="font-logo text-lg text-stone-700 mb-4">Carica Documenti</h2>
+                  <button
+                    type="button"
+                    disabled={!!avanzamento}
                     onClick={() => fileInputRef.current?.click()}
-                    className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:border-accent-red transition-colors"
+                    className="w-full border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:border-accent-red transition-colors disabled:cursor-wait"
                   >
                     <Upload className="size-8 text-gray-400 mx-auto mb-2" />
                     <p className="font-logo text-gray-500 text-sm">
-                      {uploading ? 'Caricamento in corso...' : 'Clicca per selezionare un file'}
+                      {avanzamento
+                        ? `Caricamento ${avanzamento.fatti + 1} di ${avanzamento.totale}: non chiudere la pagina`
+                        : 'Clicca per selezionare uno o più file'}
                     </p>
                     <p className="font-logo text-gray-400 text-xs mt-1">
-                      PDF, DWG, immagini, Excel
+                      PDF, DWG, immagini, Excel · massimo 20 MB l'uno
                     </p>
-                  </div>
+                  </button>
                   <input
                     ref={fileInputRef}
                     type="file"
+                    multiple
                     className="hidden"
-                    onChange={uploadDocumento}
-                    accept=".pdf,.dwg,.jpg,.jpeg,.png,.webp,.xlsx,.xls"
+                    onChange={caricaFile}
+                    accept={Object.keys(FORMATI).map(e => `.${e}`).join(',')}
+                  />
+                  <input
+                    ref={cartellaInputRef}
+                    type="file"
+                    className="hidden"
+                    onChange={caricaFile}
+                    {...{ webkitdirectory: '' }}
                   />
                   <div className="flex flex-wrap items-center gap-2 mt-4 font-logo text-sm">
                     <label className="text-gray-500">Carica in:</label>
@@ -380,8 +438,13 @@ export function AdminCantiere() {
                       <option value="">Senza cartella</option>
                       {cartelle.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
                     </select>
+                    <button onClick={() => cartellaInputRef.current?.click()} disabled={!!avanzamento}
+                      title="Crea qui le cartelle con gli stessi nomi e ci carica i file"
+                      className="inline-flex items-center gap-1 text-accent-red hover:text-stone-800 disabled:opacity-60 ml-auto">
+                      <FolderUp className="size-4" /> Carica cartella intera
+                    </button>
                     <button onClick={nuovaCartella}
-                      className="inline-flex items-center gap-1 text-accent-red hover:text-stone-800 ml-auto">
+                      className="inline-flex items-center gap-1 text-accent-red hover:text-stone-800">
                       <FolderPlus className="size-4" /> Nuova cartella
                     </button>
                   </div>
