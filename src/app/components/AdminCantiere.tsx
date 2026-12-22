@@ -224,6 +224,17 @@ export function AdminCantiere() {
     fetchAll()
   }
 
+  // Tutti i documenti che sono ora nella cartella; quelli caricati dopo partono "Solo ufficio"
+  async function visibilitaCartella(c: Cartella, visibile: boolean) {
+    const domanda = visibile
+      ? `Rendere visibili agli operai tutti i documenti della cartella "${c.nome}"?`
+      : `Riportare a "Solo ufficio" tutti i documenti della cartella "${c.nome}"?`
+    if (!confirm(domanda)) return
+    const { error } = await supabase.from('documenti').update({ visibile }).eq('cartella_id', c.id)
+    if (error) alert('Errore: ' + error.message)
+    fetchAll()
+  }
+
   async function spostaDocumento(doc: Documento, cartellaId: string) {
     await supabase.from('documenti').update({ cartella_id: cartellaId || null }).eq('id', doc.id)
     fetchAll()
@@ -467,13 +478,25 @@ export function AdminCantiere() {
                     return (
                   <div key={cart?.id ?? 'nessuna'} className="bg-white rounded-lg shadow-sm">
                     {cartelle.length > 0 && (
-                      <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100 bg-gray-50 rounded-t-lg">
+                      <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-gray-100 bg-gray-50 rounded-t-lg">
                         <Folder className="size-4 text-gray-400" />
                         <span className="font-logo text-sm font-medium text-stone-700 flex-1">
                           {cart?.nome ?? 'Senza cartella'} <span className="text-gray-400">({docs.length})</span>
                         </span>
                         {cart && (
                           <>
+                            {docs.some(d => !d.visibile) && (
+                              <button onClick={() => visibilitaCartella(cart, true)}
+                                className="font-logo text-xs px-3 py-1 rounded-full transition-colors inline-flex items-center gap-1 bg-green-100 text-green-700 hover:bg-green-200">
+                                <Eye className="size-3" /> Rendi tutto visibile agli operai
+                              </button>
+                            )}
+                            {docs.some(d => d.visibile) && (
+                              <button onClick={() => visibilitaCartella(cart, false)}
+                                className="font-logo text-xs px-3 py-1 rounded-full transition-colors inline-flex items-center gap-1 bg-gray-100 text-gray-500 hover:bg-gray-200">
+                                <EyeOff className="size-3" /> Tutto solo ufficio
+                              </button>
+                            )}
                             <button onClick={() => rinominaCartella(cart)} title="Rinomina"
                               className="text-gray-400 hover:text-accent-red p-1"><Pencil className="size-4" /></button>
                             <button onClick={() => eliminaCartella(cart)} title="Elimina cartella"
