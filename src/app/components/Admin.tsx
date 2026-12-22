@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { supabase } from '@/lib/supabase.ts'
+import { CampoData } from '@/lib/CampoData.tsx'
 import { useAuth } from '@/context/AuthContext.tsx'
 import { FolderOpen, Users, Plus, LogOut, FileText, Pencil, Trash2, HardHat } from 'lucide-react'
 import logo from '@/assets/glgLogo.svg'
@@ -96,15 +97,16 @@ export function Admin() {
 
       {/* Header */}
       <header className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <img src={logo} alt="GLG Costruzioni" className="h-10 w-auto" />
-          <div className="flex items-center gap-4">
-            <span className="font-logo text-sm text-gray-600">
-              {profile?.nome} {profile?.cognome}{profile?.username && ` · ${profile.username}`}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <img src={logo} alt="GLG Costruzioni" className="h-10 w-auto shrink-0" />
+          <div className="flex items-center gap-4 min-w-0">
+            <span className="font-logo text-sm text-gray-600 truncate">
+              {profile?.nome} {profile?.cognome}
+              {profile?.username && <span className="hidden sm:inline"> · {profile.username}</span>}
             </span>
             <button
               onClick={() => supabase.auth.signOut().then(() => navigate('/login'))}
-              className="font-logo text-sm text-gray-500 hover:text-accent-red transition-colors inline-flex items-center gap-1"
+              className="font-logo text-sm text-gray-500 hover:text-accent-red transition-colors inline-flex items-center gap-1 shrink-0"
             >
               <LogOut className="size-4" />
               Esci
@@ -116,12 +118,12 @@ export function Admin() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
 
         {/* Titolo + bottone nuovo cantiere */}
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div>
             <h1 className="font-logo text-3xl text-stone-700 mb-1">Pannello Admin</h1>
             <p className="font-logo text-gray-500">Gestisci cantieri, documenti e clienti</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               onClick={() => navigate('/admin/operai')}
               className="font-logo text-stone-700 border border-gray-300 bg-white hover:border-stone-800 px-4 py-2 rounded-lg transition-colors inline-flex items-center gap-2 text-sm"
@@ -177,10 +179,9 @@ export function Admin() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Data Inizio</label>
-                <input
-                  type="date"
+                <CampoData
                   value={nuovoCantiere.data_inizio}
-                  onChange={e => setNuovoCantiere({ ...nuovoCantiere, data_inizio: e.target.value })}
+                  onChange={v => setNuovoCantiere({ ...nuovoCantiere, data_inizio: v })}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent-red focus:border-transparent font-logo"
                 />
               </div>
@@ -249,10 +250,9 @@ export function Admin() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Data Inizio</label>
-                <input
-                  type="date"
+                <CampoData
                   value={editingCantiere.data_inizio}
-                  onChange={e => setEditingCantiere({ ...editingCantiere, data_inizio: e.target.value })}
+                  onChange={v => setEditingCantiere({ ...editingCantiere, data_inizio: v })}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent-red focus:border-transparent font-logo"
                 />
               </div>

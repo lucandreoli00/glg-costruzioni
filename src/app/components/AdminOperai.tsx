@@ -128,12 +128,12 @@ export function AdminOperai() {
           <ArrowLeft className="size-4" /> Torna ai cantieri
         </button>
 
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div>
             <h1 className="font-logo text-3xl text-stone-700 mb-1">Operai</h1>
             <p className="font-logo text-gray-500">Accessi all'app ore</p>
           </div>
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-wrap sm:justify-end gap-2">
             <button
               onClick={reportProva}
               disabled={invioReport}
@@ -212,7 +212,7 @@ export function AdminOperai() {
           <div className="bg-white rounded-lg shadow-sm divide-y">
             {operai.map(o => (
               <div key={o.id} className="flex flex-wrap items-center justify-between gap-3 p-4 font-logo">
-                <div>
+                <div className="min-w-0 break-words">
                   <p className={o.attivo ? 'text-stone-700' : 'text-gray-400 line-through'}>
                     {o.cognome} {o.nome}
                   </p>
@@ -220,7 +220,7 @@ export function AdminOperai() {
                     {o.username}{!o.attivo && ' · disattivato'}
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {o.attivo && (
                     <button
                       onClick={() => nuovaPassword(o)}

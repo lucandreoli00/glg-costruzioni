@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase.ts'
 import { scaricaChiusure, type ChiusuraAziendale } from './dati.ts'
+import { CampoData } from '@/lib/CampoData.tsx'
 import { daIso, festivita, iso, oggi } from './date.ts'
 
 // Giorni di chiusura dell'azienda: le ore non risultano mancanti e l'operaio non può inserire nulla.
@@ -24,7 +25,7 @@ function prossimeFestivita() {
   return feste
 }
 
-const CAMPO = 'mt-1 block w-full min-w-0 h-12 rounded-xl border-2 border-stone-200 bg-white px-3 text-base'
+const CAMPO = 'block w-full min-w-0 h-12 rounded-xl border-2 border-stone-200 bg-white px-3 text-base'
 
 export function ChiusureUfficio({ chiusure, onCambia }: {
   chiusure: ChiusuraAziendale[]; onCambia: (c: ChiusuraAziendale[]) => void
@@ -84,15 +85,15 @@ export function ChiusureUfficio({ chiusure, onCambia }: {
       </p>
 
       <form onSubmit={aggiungi} className="border-2 border-stone-200 rounded-xl p-4">
-        <div className="grid grid-cols-2 gap-3">
-          <label className="text-sm font-semibold min-w-0">Dal
-            <input type="date" value={dal} onChange={(e) => setDal(e.target.value)} className={CAMPO} />
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
+          <label className="text-sm font-semibold min-w-0"><span className="block mb-1">Dal</span>
+            <CampoData value={dal} onChange={setDal} className={CAMPO} />
           </label>
-          <label className="text-sm font-semibold min-w-0">Al (facoltativo)
-            <input type="date" value={al} min={dal || undefined} onChange={(e) => setAl(e.target.value)} className={CAMPO} />
+          <label className="text-sm font-semibold min-w-0"><span className="block mb-1">Al (facoltativo)</span>
+            <CampoData value={al} min={dal || undefined} onChange={setAl} className={CAMPO} />
           </label>
         </div>
-        <label className="text-sm font-semibold block mt-3">Motivo (facoltativo)
+        <label className="text-sm font-semibold block mt-3"><span className="block mb-1">Motivo (facoltativo)</span>
           <input value={descrizione} maxLength={80} placeholder="Es. ferie di Natale"
             onChange={(e) => setDescrizione(e.target.value)} className={CAMPO} />
         </label>
