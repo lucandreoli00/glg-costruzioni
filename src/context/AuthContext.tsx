@@ -6,6 +6,7 @@ interface Profile {
   id: string
   nome: string
   cognome: string
+  username: string | null
   azienda: string | null
   ruolo: 'admin' | 'cliente' | 'operaio'
 }

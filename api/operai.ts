@@ -40,6 +40,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(400).json({ error: "Nome utente non valido (es. mario.rossi)" });
       }
 
+      // Il nome utente può essere già di un admin o di un cliente, che hanno un'altra email
+      const { data: occupato, error: occErr } = await db
+        .from("profiles").select("id").eq("username", username).maybeSingle();
+      if (occErr) throw occErr;
+      if (occupato) return res.status(409).json({ error: "Nome utente già in uso" });
+
       const password = passwordProvvisoria();
       const { data, error } = await db.auth.admin.createUser({
         email: `${username}@${DOMINIO}`,

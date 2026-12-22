@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase.ts'
+import { accedi } from '@/lib/accesso.ts'
 import logo from '@/assets/glgLogo.svg'
 
-const DOMINIO = 'operai.glgcostruzioni.it'
 const TELEFONO_UFFICIO = '039 616229'
 
 const campo = 'w-full px-4 py-3.5 text-lg border-2 border-stone-300 rounded-xl focus:border-accent-red focus:outline-none'
@@ -27,13 +27,9 @@ export function Login() {
     e.preventDefault()
     setErrore('')
     setAttesa(true)
-    // Operai: nome utente; ufficio: la propria email
-    const accesso = username.trim().toLowerCase()
-    const { error } = await supabase.auth.signInWithPassword({
-      email: accesso.includes('@') ? accesso : `${accesso}@${DOMINIO}`,
-      password,
-    })
-    if (error) {
+    try {
+      await accedi(username, password)
+    } catch {
       setErrore(navigator.onLine ? 'Nome utente o password non corretti' : 'Serve la connessione per il primo accesso')
     }
     setAttesa(false)
@@ -44,7 +40,7 @@ export function Login() {
       <h1 className="text-2xl font-bold text-center mb-6">Registro ore</h1>
       <form onSubmit={entra} className="space-y-4">
         <div>
-          <label className="block text-sm font-semibold mb-1">Nome utente <span className="font-normal text-stone-400">(ufficio: email)</span></label>
+          <label className="block text-sm font-semibold mb-1">Nome utente <span className="font-normal text-stone-400">(o email)</span></label>
           <input
             required autoCapitalize="none" autoCorrect="off" autoComplete="username" placeholder="mario.rossi"
             value={username} onChange={(e) => setUsername(e.target.value)} className={campo}

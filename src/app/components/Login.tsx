@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { supabase } from '@/lib/supabase.ts'
+import { accedi } from '@/lib/accesso.ts'
 import { useAuth } from '@/context/AuthContext.tsx'
 import logo from '@/assets/glgLogo.svg'
 import { Link }  from 'react-router'
@@ -19,19 +20,13 @@ export function Login() {
   setLoading(true)
 
   try {
-    // Gli operai entrano con il nome utente (es. mario.rossi): stesso dominio interno dell'app
-    const accesso = email.trim().toLowerCase()
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: accesso.includes('@') ? accesso : `${accesso}@operai.glgcostruzioni.it`,
-      password,
-    })
-    if (error) throw error
+    const userId = await accedi(email, password)
 
     // recupera il profilo direttamente dopo il login
     const { data: profile } = await supabase
       .from('profiles')
       .select('ruolo')
-      .eq('id', data.user.id)
+      .eq('id', userId)
       .single()
 
     if (profile?.ruolo === 'admin') navigate('/admin')
@@ -69,7 +64,7 @@ export function Login() {
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Email o nome utente
+              Nome utente o email
             </label>
             <input
               type="text"
