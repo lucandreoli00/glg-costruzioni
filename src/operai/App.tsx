@@ -12,6 +12,7 @@ import {
   ULTIMO_UTENTE, type ChiusuraAziendale, type Dati, type Riga,
 } from './dati.ts'
 import { iso, oggi } from './date.ts'
+import { useIndietro } from './indietro.tsx'
 
 // Si scarica dal primo giorno del mese precedente (o da quello visualizzato, se più vecchio)
 function dalGiorno(mese: string) {
@@ -40,6 +41,7 @@ export function App() {
   const [tab, setTab] = useState<'ore' | 'cantieri'>('ore')
   const [mese, setMese] = useState(oggi().slice(0, 7))
   const [giorno, setGiorno] = useState<string | null>(null)
+  useIndietro(tab === 'cantieri' ? 1 : 0, () => setTab('ore'))
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSessione(data.session))

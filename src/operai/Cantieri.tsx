@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react'
 import { supabase } from '@/lib/supabase.ts'
 import type { Cantiere } from './dati.ts'
 import { Documenti, type Cartella, type Doc } from './Documenti.tsx'
+import { useIndietro } from './indietro.tsx'
 
 export function Cantieri({ cantieri }: { cantieri: Cantiere[] }) {
   const attivi = cantieri.filter((c) => c.stato === 'attivo')
@@ -29,6 +30,7 @@ export function Cantieri({ cantieri }: { cantieri: Cantiere[] }) {
 
 // Scheda del cantiere: indirizzo e documenti resi visibili agli operai (servono la rete)
 function Scheda({ cantiere: c, onChiudi }: { cantiere: Cantiere; onChiudi: () => void }) {
+  useIndietro(1, onChiudi)
   const [docs, setDocs] = useState<Doc[] | null>(null)
   const [cartelle, setCartelle] = useState<Cartella[]>([])
   const [errore, setErrore] = useState(false)

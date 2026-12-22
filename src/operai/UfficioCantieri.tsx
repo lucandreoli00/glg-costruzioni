@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase.ts'
 import type { Cantiere, Dati } from './dati.ts'
 import { fmtOre } from './date.ts'
 import { Documenti, type Cartella, type Doc } from './Documenti.tsx'
+import { useIndietro } from './indietro.tsx'
 
 // Cantieri per l'ufficio: elenco completo e scheda con documenti, clienti e ore.
 
@@ -50,6 +51,7 @@ interface Scheda {
 }
 
 function Scheda({ cantiere: c, dati, onChiudi }: { cantiere: Cantiere; dati: Dati; onChiudi: () => void }) {
+  useIndietro(1, onChiudi)
   const [s, setS] = useState<Scheda | null>(null)
   const [errore, setErrore] = useState('')
 

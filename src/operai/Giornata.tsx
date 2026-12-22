@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Check, ChevronLeft, Minus, Plus, Trash2 } from 'lucide-react'
 import { lavorazioni, type Dati, type Riga } from './dati.ts'
 import { fmtOre, minuti, nomeGiorno, oggi, orario, oreRiga } from './date.ts'
+import { useIndietro } from './indietro.tsx'
 
 interface Props {
   data: string
@@ -128,6 +129,7 @@ export function Giornata({ data, dati, onSalva, onScarta, onChiudi }: Props) {
 
   function indietro() {
     setErrore('')
+    if (passo === 'riepilogo' || passo === 'assenza') return onChiudi()
     if (passo === 'orario') return vai('cantiere')
     if (passo === 'lavorazione') return vai('orario')
     if (passo === 'pausa') { setCambiaPausa(false); setIdx(righe.length - 1); return vai('lavorazione') }
@@ -139,6 +141,13 @@ export function Giornata({ data, dati, onSalva, onScarta, onChiudi }: Props) {
     }
     onChiudi()
   }
+
+  // Quanti passi indietro mancano per tornare al calendario
+  const primaDelCantiere = daRiepilogo ? 2 : 1 + 3 * idx
+  useIndietro({
+    cantiere: primaDelCantiere, orario: primaDelCantiere + 1, lavorazione: primaDelCantiere + 2,
+    pausa: 1 + 3 * righe.length, riepilogo: 1, assenza: 1,
+  }[passo], indietro)
 
   function modificaRiga(i: number) { setIdx(i); setDaRiepilogo(true); vai('cantiere') }
 
@@ -374,7 +383,7 @@ export function Giornata({ data, dati, onSalva, onScarta, onChiudi }: Props) {
   return (
     <div className="min-h-full flex flex-col">
       <div className="px-4 pt-3">
-        <button onClick={passo === 'riepilogo' || passo === 'assenza' ? onChiudi : indietro}
+        <button onClick={indietro}
           className="text-stone-500 font-semibold inline-flex items-center -ml-1 py-1">
           <ChevronLeft className="size-5" />{passo === 'riepilogo' || passo === 'assenza' ? 'Calendario' : 'Indietro'}
         </button>

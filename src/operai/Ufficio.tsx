@@ -6,6 +6,7 @@ import { daIso, fmtOre, inChiusura, lavorativo, nomeGiorno, nomeMese, oggi } fro
 import { SETTIMANA, spostaMese } from './Calendario.tsx'
 import { CantieriUfficio } from './UfficioCantieri.tsx'
 import { ChiusureUfficio } from './UfficioChiusure.tsx'
+import { useIndietro } from './indietro.tsx'
 
 // Vista dell'ufficio (admin): consultazione e giorni di chiusura, sempre online.
 
@@ -27,6 +28,8 @@ export function Ufficio({ dati, onChiusure, onEsci }: {
   const [tab, setTab] = useState<keyof typeof TITOLI>('ore')
   const [mese, setMese] = useState(oggi().slice(0, 7))
   const [giorno, setGiorno] = useState<string | null>(null)
+  useIndietro(tab !== 'ore' ? 1 : 0, () => setTab('ore'))
+  useIndietro(giorno ? 1 : 0, () => setGiorno(null))
   const [m, setM] = useState<Mese | null>(null)
   const [errore, setErrore] = useState(false)
 
