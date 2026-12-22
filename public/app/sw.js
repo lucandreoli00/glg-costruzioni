@@ -21,6 +21,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== location.origin) return
+  // Manifest sempre dalla rete, altrimenti nome e icona dell'app non si aggiornano
+  if (url.pathname.endsWith('.webmanifest')) return
 
   if (req.mode === 'navigate') {
     e.respondWith(
