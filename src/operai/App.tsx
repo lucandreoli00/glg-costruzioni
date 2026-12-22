@@ -6,12 +6,13 @@ import { Login, NuovaPassword } from './Accesso.tsx'
 import { Calendario } from './Calendario.tsx'
 import { Cantieri } from './Cantieri.tsx'
 import { Giornata } from './Giornata.tsx'
+import { GiornoChiuso } from './GiornoChiuso.tsx'
 import { Ufficio } from './Ufficio.tsx'
 import {
   applica, cancellaLocale, DATI_VUOTI, invia, leggiLocale, registraEsiti, scarica, scarta, scriviLocale,
   ULTIMO_UTENTE, type ChiusuraAziendale, type Dati, type Riga,
 } from './dati.ts'
-import { iso, oggi } from './date.ts'
+import { inChiusura, iso, oggi } from './date.ts'
 import { useIndietro } from './indietro.tsx'
 
 // Si scarica dal primo giorno del mese precedente (o da quello visualizzato, se più vecchio)
@@ -106,6 +107,13 @@ export function App() {
     sincronizza()
   }
 
+  function scartaGiornata() {
+    if (!giorno) return
+    salvaStato(scarta(rif.current, giorno))
+    setGiorno(null)
+    sincronizza()
+  }
+
   // --- Schermate di accesso ---
 
   if (sessione === undefined) return null
@@ -146,13 +154,15 @@ export function App() {
       )}
 
       <main className={`flex-1 overflow-y-auto ${giorno ? 'pt-[env(safe-area-inset-top)]' : ''}`}>
-        {giorno ? (
+        {giorno && inChiusura(giorno, dati.chiusureAziendali) ? (
+          <GiornoChiuso data={giorno} dati={dati} onScarta={scartaGiornata} onChiudi={() => setGiorno(null)} />
+        ) : giorno ? (
           <Giornata
             key={giorno}
             data={giorno}
             dati={dati}
             onSalva={salvaGiornata}
-            onScarta={() => { salvaStato(scarta(rif.current, giorno)); setGiorno(null); sincronizza() }}
+            onScarta={scartaGiornata}
             onChiudi={() => setGiorno(null)}
           />
         ) : tab === 'ore' ? (

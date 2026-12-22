@@ -30,7 +30,7 @@ export function Calendario({ dati, mese, onMese, onApri }: Props) {
   const chiuso = dati.mesiChiusi.includes(mese)
   const meseProssimo = spostaMese(adesso.slice(0, 7), 1)
   const rifiutate = dati.coda.filter((g) => g.errore)
-  const oggiDaFare = !dati.assenze.includes(adesso) && oreGiorno(adesso) === 0
+  const oggiDaFare = !inChiusura(adesso, dati.chiusureAziendali) && !dati.assenze.includes(adesso) && oreGiorno(adesso) === 0
 
   function stato(s: string) {
     const inCoda = dati.coda.find((g) => g.data === s)
