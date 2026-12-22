@@ -3,6 +3,8 @@ import { supabase } from '@/lib/supabase.ts'
 export interface Profilo { id: string; nome: string; cognome: string; ruolo: string; attivo: boolean; created_at: string }
 export interface Cantiere { id: string; nome: string; indirizzo: string | null; stato: string }
 export interface Categoria { id: number; nome: string; attiva?: boolean } // manca nelle copie salvate da versioni precedenti
+// id e descrizione mancano nelle copie salvate da versioni precedenti
+export interface ChiusuraAziendale { id?: number; dal: string; al: string; descrizione?: string | null }
 export interface Riga {
   id: string
   cantiere_id: string
@@ -27,7 +29,7 @@ export interface Dati {
   cantieri: Cantiere[]
   categorie: Categoria[]
   mesiChiusi: string[] // 'YYYY-MM'
-  chiusureAziendali: { dal: string; al: string }[]
+  chiusureAziendali: ChiusuraAziendale[]
   righe: Riga[]
   assenze: string[]
   coda: Giornata[]
@@ -71,7 +73,7 @@ export async function scarica(uid: string, dal: string, d: Dati): Promise<Dati> 
     supabase.from('cantieri').select('id, nome, indirizzo, stato').order('nome'),
     supabase.from('categorie_lavorazione').select('id, nome, attiva').order('ordine'),
     supabase.from('chiusure_mensili').select('mese'),
-    supabase.from('chiusure_aziendali').select('dal, al'),
+    supabase.from('chiusure_aziendali').select('id, dal, al, descrizione'),
     supabase.from('registro_ore')
       .select('id, cantiere_id, data, ora_inizio, ora_fine, pausa_inizio, pausa_fine, categoria_id, altre_categorie, nota')
       .eq('user_id', uid).gte('data', dal),
@@ -105,6 +107,12 @@ export async function scarica(uid: string, dal: string, d: Dati): Promise<Dati> 
       ...(a.data ?? []).map((x) => x.data).filter((x) => !inCoda.has(x)),
     ],
   }
+}
+
+export async function scaricaChiusure(): Promise<ChiusuraAziendale[]> {
+  const { data, error } = await supabase.from('chiusure_aziendali').select('id, dal, al, descrizione')
+  if (error) throw error
+  return data
 }
 
 // Applica subito sul telefono una giornata e la mette in coda di invio

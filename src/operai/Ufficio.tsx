@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Building2, ChevronLeft, ChevronRight, Clock, LogOut } from 'lucide-react'
+import { Building2, CalendarOff, ChevronLeft, ChevronRight, Clock, LogOut } from 'lucide-react'
 import { supabase } from '@/lib/supabase.ts'
-import { lavorazioni, type Dati } from './dati.ts'
-import { daIso, fmtOre, lavorativo, nomeGiorno, nomeMese, oggi } from './date.ts'
+import { lavorazioni, type ChiusuraAziendale, type Dati } from './dati.ts'
+import { daIso, fmtOre, inChiusura, lavorativo, nomeGiorno, nomeMese, oggi } from './date.ts'
 import { SETTIMANA, spostaMese } from './Calendario.tsx'
 import { CantieriUfficio } from './UfficioCantieri.tsx'
+import { ChiusureUfficio } from './UfficioChiusure.tsx'
 
-// Vista dell'ufficio (admin): sola consultazione, sempre online.
+// Vista dell'ufficio (admin): consultazione e giorni di chiusura, sempre online.
 
 interface Operaio { id: string; nome: string; cognome: string; attivo: boolean; created_at: string }
 interface RigaOre {
@@ -16,10 +17,14 @@ interface RigaOre {
 }
 interface Mese { operai: Operaio[]; righe: RigaOre[]; assenze: { user_id: string; data: string }[] }
 
+const TITOLI = { ore: 'Ore operai', cantieri: 'Cantieri', chiusure: 'Giorni di chiusura' }
+
 const hhmm = (t: string | null) => (t ? t.slice(0, 5) : '')
 
-export function Ufficio({ dati, onEsci }: { dati: Dati; onEsci: () => void }) {
-  const [tab, setTab] = useState<'ore' | 'cantieri'>('ore')
+export function Ufficio({ dati, onChiusure, onEsci }: {
+  dati: Dati; onChiusure: (c: ChiusuraAziendale[]) => void; onEsci: () => void
+}) {
+  const [tab, setTab] = useState<keyof typeof TITOLI>('ore')
   const [mese, setMese] = useState(oggi().slice(0, 7))
   const [giorno, setGiorno] = useState<string | null>(null)
   const [m, setM] = useState<Mese | null>(null)
@@ -61,7 +66,7 @@ export function Ufficio({ dati, onEsci }: { dati: Dati; onEsci: () => void }) {
     <div className="h-dvh flex flex-col bg-white font-logo text-stone-700">
       {!giorno && (
         <header className="flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),12px)] pb-2 border-b border-stone-100">
-          <span className="text-xl font-bold">{tab === 'ore' ? 'Ore operai' : 'Cantieri'}</span>
+          <span className="text-xl font-bold">{TITOLI[tab]}</span>
           <button onClick={onEsci} className="text-sm text-stone-500 inline-flex items-center gap-1 py-2">
             {p ? `${p.nome} ${p.cognome[0]}.` : ''} <LogOut className="size-4" />
           </button>
@@ -74,6 +79,8 @@ export function Ufficio({ dati, onEsci }: { dati: Dati; onEsci: () => void }) {
       <main className={`flex-1 overflow-y-auto ${giorno ? 'pt-[env(safe-area-inset-top)]' : ''}`}>
         {tab === 'cantieri' ? (
           <CantieriUfficio dati={dati} />
+        ) : tab === 'chiusure' ? (
+          <ChiusureUfficio chiusure={dati.chiusureAziendali} onCambia={onChiusure} />
         ) : giorno ? (
           <Giorno
             data={giorno}
@@ -107,6 +114,7 @@ export function Ufficio({ dati, onEsci }: { dati: Dati; onEsci: () => void }) {
               const manca = mancanti(s).length
               if (manca) return { cls: 'bg-red-50 border-accent-red text-accent-red', txt: `! ${manca}` }
               if (ore > 0) return { cls: 'bg-emerald-50 border-emerald-200 text-emerald-800', txt: fmtOre(ore) }
+              if (inChiusura(s, dati.chiusureAziendali)) return { cls: 'bg-stone-50 border-dashed border-stone-300 text-stone-500', txt: 'Chiuso' }
               if (!lavorativo(s, dati.chiusureAziendali)) return { cls: 'border-dashed border-stone-200 text-stone-300', txt: '' }
               return { cls: s > adesso ? 'border-stone-200 text-stone-300' : 'border-stone-200', txt: '' }
             }} />
@@ -120,7 +128,7 @@ export function Ufficio({ dati, onEsci }: { dati: Dati; onEsci: () => void }) {
 
       {!giorno && (
         <nav className="flex border-t border-stone-200 pb-[env(safe-area-inset-bottom)]">
-          {([['ore', 'Ore', Clock], ['cantieri', 'Cantieri', Building2]] as const).map(([id, nome, Icona]) => (
+          {([['ore', 'Ore', Clock], ['cantieri', 'Cantieri', Building2], ['chiusure', 'Chiusure', CalendarOff]] as const).map(([id, nome, Icona]) => (
             <button key={id} onClick={() => setTab(id)}
               className={`flex-1 flex flex-col items-center gap-0.5 py-3 text-sm font-semibold ${
                 tab === id ? 'text-accent-red' : 'text-stone-400'}`}>
@@ -166,6 +174,7 @@ function Giorno({ data, m, dati, mancanti, onChiudi }: {
   const nomeCantiere = (id: string) => dati.cantieri.find((c) => c.id === id)?.nome ?? '—'
   const nomeCategoria = (id: number) => dati.categorie.find((c) => c.id === id)?.nome ?? ''
   const righe = (m?.righe ?? []).filter((r) => r.data === data)
+  const chiusura = dati.chiusureAziendali.find((c) => inChiusura(data, [c]))
   const assenti = (m?.assenze ?? []).filter((a) => a.data === data).map((a) => a.user_id)
   // Operai con qualcosa da mostrare quel giorno
   const operai = (m?.operai ?? []).filter((o) =>
@@ -179,6 +188,11 @@ function Giorno({ data, m, dati, mancanti, onChiudi }: {
       </button>
       <h1 className="text-2xl font-bold capitalize">{nomeGiorno(data)}</h1>
       <p className="text-stone-500 mb-4">Totale {fmtOre(totale)} h</p>
+      {chiusura && (
+        <p className="bg-stone-100 rounded-xl px-4 py-2.5 mb-3 text-sm">
+          Azienda chiusa{chiusura.descrizione ? `: ${chiusura.descrizione}` : ''}
+        </p>
+      )}
 
       {operai.length === 0 && <p className="text-stone-500">Nessuna ora registrata.</p>}
       {operai.map((o) => {

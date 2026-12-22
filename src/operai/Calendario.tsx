@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Dati } from './dati.ts'
-import { daIso, fmtOre, iso, lavorativo, nomeMese, oggi, oreRiga } from './date.ts'
+import { daIso, fmtOre, inChiusura, iso, lavorativo, nomeMese, oggi, oreRiga } from './date.ts'
 
 interface Props {
   dati: Dati
@@ -42,6 +42,7 @@ export function Calendario({ dati, mese, onMese, onApri }: Props) {
     if (ore > 0) return { cls: 'bg-emerald-50 border-emerald-200 text-emerald-800', txt: `✓ ${fmtOre(ore)}` }
     const lav = lavorativo(s, dati.chiusureAziendali)
     if (s < adesso && s >= inizio && lav) return { cls: 'bg-red-50 border-accent-red text-accent-red', txt: '! manca' }
+    if (inChiusura(s, dati.chiusureAziendali)) return { cls: 'bg-stone-50 border-dashed border-stone-300 text-stone-500', txt: 'Chiuso' }
     if (!lav) return { cls: 'border-dashed border-stone-200 text-stone-300', txt: '' }
     return { cls: s > adesso ? 'border-stone-200 text-stone-300' : 'border-stone-200', txt: '' }
   }
@@ -97,7 +98,7 @@ export function Calendario({ dati, mese, onMese, onApri }: Props) {
       </div>
 
       <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] mt-3 text-stone-500">
-        <span>✓ compilato</span><span>! mancante</span><span>⏳ da inviare</span><span>Ass. assente</span>
+        <span>✓ compilato</span><span>! mancante</span><span>⏳ da inviare</span><span>Ass. assente</span><span>Chiuso = azienda chiusa</span>
       </div>
 
       {mese === adesso.slice(0, 7) && oggiDaFare && !chiuso && (

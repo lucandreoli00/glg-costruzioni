@@ -9,7 +9,7 @@ import { Giornata } from './Giornata.tsx'
 import { Ufficio } from './Ufficio.tsx'
 import {
   applica, cancellaLocale, DATI_VUOTI, invia, leggiLocale, registraEsiti, scarica, scarta, scriviLocale,
-  ULTIMO_UTENTE, type Dati, type Riga,
+  ULTIMO_UTENTE, type ChiusuraAziendale, type Dati, type Riga,
 } from './dati.ts'
 import { iso, oggi } from './date.ts'
 
@@ -83,6 +83,9 @@ export function App() {
     return () => document.removeEventListener('visibilitychange', visibile)
   }, [sincronizza])
 
+  const cambiaChiusure = useCallback((chiusureAziendali: ChiusuraAziendale[]) =>
+    salvaStato({ ...rif.current, chiusureAziendali }), [salvaStato])
+
   async function esci() {
     const daInviare = rif.current.coda.some((g) => !g.errore)
     if (daInviare && !confirm('Ci sono ore non ancora inviate all\'ufficio: uscendo andranno perse. Uscire lo stesso?')) return
@@ -111,7 +114,7 @@ export function App() {
   }
 
   const p = dati.profilo
-  if (p?.ruolo === 'admin') return <Ufficio dati={dati} onEsci={esci} />
+  if (p?.ruolo === 'admin') return <Ufficio dati={dati} onChiusure={cambiaChiusure} onEsci={esci} />
   if (p && (p.ruolo !== 'operaio' || !p.attivo)) {
     return (
       <div className="min-h-dvh flex flex-col items-center justify-center p-8 text-center font-logo text-stone-700">

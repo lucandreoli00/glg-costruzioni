@@ -37,10 +37,13 @@ export function festivo(s: string) {
   return s === iso(pasquetta)
 }
 
+export const inChiusura = (s: string, chiusure: { dal: string; al: string }[]) =>
+  chiusure.some((c) => s >= c.dal && s <= c.al)
+
 // Lun-ven, escluse festività nazionali e chiusure aziendali
 export function lavorativo(s: string, chiusure: { dal: string; al: string }[]) {
   const g = daIso(s).getDay()
-  return g > 0 && g < 6 && !festivo(s) && !chiusure.some((c) => s >= c.dal && s <= c.al)
+  return g > 0 && g < 6 && !festivo(s) && !inChiusura(s, chiusure)
 }
 
 export function oreRiga(r: { ora_inizio: string; ora_fine: string; pausa_inizio: string | null; pausa_fine: string | null }) {
