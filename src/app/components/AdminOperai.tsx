@@ -13,13 +13,6 @@ interface Operaio {
   attivo: boolean
 }
 
-// mario.rossi da "Mario" "Rossi" (senza accenti, spazi o apostrofi)
-function suggerisciUsername(nome: string, cognome: string) {
-  const pulisci = (s: string) =>
-    s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
-  return [pulisci(nome), pulisci(cognome)].filter(Boolean).join('.')
-}
-
 async function chiamaApi(body: object, percorso = '/api/operai') {
   const { data: { session } } = await supabase.auth.getSession()
   const res = await fetch(percorso, {
@@ -45,8 +38,6 @@ export function AdminOperai() {
   const [showForm, setShowForm] = useState(false)
   const [nome, setNome] = useState('')
   const [cognome, setCognome] = useState('')
-  const [username, setUsername] = useState('')
-  const [usernameToccato, setUsernameToccato] = useState(false)
   const [saving, setSaving] = useState(false)
   const [invioReport, setInvioReport] = useState(false)
   // Password appena generata: mostrata una volta sola
@@ -58,10 +49,6 @@ export function AdminOperai() {
     if (!isAdmin) { navigate('/portale'); return }
     fetchOperai()
   }, [user, isAdmin, authLoading])
-
-  useEffect(() => {
-    if (!usernameToccato) setUsername(suggerisciUsername(nome, cognome))
-  }, [nome, cognome, usernameToccato])
 
   async function fetchOperai() {
     const { data } = await supabase
@@ -75,12 +62,16 @@ export function AdminOperai() {
 
   async function creaOperaio(e: React.FormEvent) {
     e.preventDefault()
+    // Un omonimo riceverebbe un secondo account: meglio accorgersi di un doppione
+    const chiave = (n: string, c: string) => `${n.trim()} ${c.trim()}`.toLowerCase()
+    const omonimo = operai.find(o => chiave(o.nome, o.cognome) === chiave(nome, cognome))
+    if (omonimo && !confirm(`Esiste già ${omonimo.nome} ${omonimo.cognome} (${omonimo.username}). È un'altra persona con lo stesso nome?`)) return
     setSaving(true)
     try {
-      const data = await chiamaApi({ azione: 'crea', nome, cognome, username })
+      const data = await chiamaApi({ azione: 'crea', nome, cognome })
       setCredenziali({ username: data.username, password: data.password })
       setShowForm(false)
-      setNome(''); setCognome(''); setUsername(''); setUsernameToccato(false)
+      setNome(''); setCognome('')
       fetchOperai()
     } catch (err: any) {
       alert('Errore: ' + err.message)
@@ -180,7 +171,7 @@ export function AdminOperai() {
         {showForm && (
           <form onSubmit={creaOperaio} className="bg-white rounded-lg shadow-sm p-6 mb-8">
             <h2 className="font-logo text-lg text-stone-700 mb-4">Nuovo operaio</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Nome *</label>
                 <input required maxLength={60} value={nome} onChange={e => setNome(e.target.value)} className={inputClass} />
@@ -189,19 +180,8 @@ export function AdminOperai() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Cognome *</label>
                 <input required maxLength={60} value={cognome} onChange={e => setCognome(e.target.value)} className={inputClass} />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Nome utente *</label>
-                <input
-                  required
-                  maxLength={40}
-                  pattern="[a-z0-9]+([._\-][a-z0-9]+)*"
-                  title="Solo lettere minuscole e numeri, separati da punto (es. mario.rossi)"
-                  value={username}
-                  onChange={e => { setUsername(e.target.value.toLowerCase()); setUsernameToccato(true) }}
-                  className={inputClass}
-                />
-              </div>
             </div>
+            <p className="font-logo text-sm text-gray-500 mt-3">Il nome utente (nome.cognome) si crea da solo.</p>
             <div className="flex gap-3 mt-4">
               <button
                 type="submit"

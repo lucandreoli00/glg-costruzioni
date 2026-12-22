@@ -4,12 +4,29 @@ import { supabaseAdmin as db, verificaAdmin } from "./_lib/admin.js";
 
 // Dominio interno: non riceve posta, serve solo come identificativo di accesso.
 const DOMINIO = "operai.glgcostruzioni.it";
-const USERNAME_RE = /^[a-z0-9]+([._-][a-z0-9]+)*$/;
 // Niente caratteri ambigui (0/O, 1/l/I): la password viene dettata a voce.
 const ALFABETO = "abcdefghjkmnpqrstuvwxyz23456789";
 
 function passwordProvvisoria() {
   return Array.from({ length: 10 }, () => ALFABETO[randomInt(ALFABETO.length)]).join("");
+}
+
+// mario.rossi da "Mario" "Rossi", senza accenti, spazi o apostrofi: stesse regole di
+// assegna_username nel database. Con gli omonimi si aggiunge un numero (mario.rossi2).
+async function usernameLibero(nome: string, cognome: string) {
+  const pulisci = (s: string) =>
+    s.normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const base = [pulisci(nome), pulisci(cognome)].filter(Boolean).join(".")
+    .slice(0, 40).replace(/\.$/, "");
+  if (!base) return null;
+
+  for (let n = 1; ; n++) {
+    const username = n === 1 ? base : `${base}${n}`;
+    const { data, error } = await db
+      .from("profiles").select("id").eq("username", username).maybeSingle();
+    if (error) throw error;
+    if (!data) return username;
+  }
 }
 
 async function verificaOperaio(userId: unknown) {
@@ -32,19 +49,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (azione === "crea") {
       const nome = String(req.body.nome ?? "").trim();
       const cognome = String(req.body.cognome ?? "").trim();
-      const username = String(req.body.username ?? "").trim().toLowerCase();
       if (!nome || !cognome || nome.length > 60 || cognome.length > 60) {
         return res.status(400).json({ error: "Nome e cognome obbligatori" });
       }
-      if (!USERNAME_RE.test(username) || username.length > 40) {
-        return res.status(400).json({ error: "Nome utente non valido (es. mario.rossi)" });
+      const username = await usernameLibero(nome, cognome);
+      if (!username) {
+        return res.status(400).json({ error: "Scrivi nome e cognome con le lettere dell'alfabeto" });
       }
-
-      // Il nome utente può essere già di un admin o di un cliente, che hanno un'altra email
-      const { data: occupato, error: occErr } = await db
-        .from("profiles").select("id").eq("username", username).maybeSingle();
-      if (occErr) throw occErr;
-      if (occupato) return res.status(409).json({ error: "Nome utente già in uso" });
 
       const password = passwordProvvisoria();
       const { data, error } = await db.auth.admin.createUser({
