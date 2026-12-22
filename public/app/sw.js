@@ -45,3 +45,25 @@ self.addEventListener('fetch', (e) => {
     )
   }
 })
+
+// Notifiche push: il testo lo prepara api/promemoria.ts
+self.addEventListener('push', (e) => {
+  const m = e.data ? e.data.json() : {}
+  e.waitUntil(self.registration.showNotification(m.titolo || 'GLG Ore', {
+    body: m.testo || '',
+    tag: m.tag, // una nuova notifica dello stesso tipo sostituisce la precedente
+    lang: 'it',
+    icon: '/app/icon-glg2-192.png',
+  }))
+})
+
+// Tocco sulla notifica: torna sull'app se è già aperta, altrimenti la apre
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((finestre) => {
+      const app = finestre.find((f) => new URL(f.url).pathname.startsWith(PAGINA))
+      return app ? app.focus() : self.clients.openWindow(PAGINA)
+    })
+  )
+})

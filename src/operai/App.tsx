@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { Building2, Clock, LogOut, WifiOff } from 'lucide-react'
 import { supabase } from '@/lib/supabase.ts'
 import { Login, NuovaPassword } from './Accesso.tsx'
+import { AvvisoNotifiche } from './AvvisoNotifiche.tsx'
 import { Calendario } from './Calendario.tsx'
 import { Cantieri } from './Cantieri.tsx'
 import { Giornata } from './Giornata.tsx'
@@ -14,6 +15,7 @@ import {
 } from './dati.ts'
 import { chiusura, iso, oggi } from './date.ts'
 import { useIndietro } from './indietro.tsx'
+import { disiscrivi } from './notifiche.ts'
 
 // Si scarica dal primo giorno del mese precedente (o da quello visualizzato, se più vecchio)
 function dalGiorno(mese: string) {
@@ -94,6 +96,7 @@ export function App() {
     const daInviare = rif.current.coda.some((g) => !g.errore)
     if (daInviare && !confirm('Ci sono ore non ancora inviate all\'ufficio: uscendo andranno perse. Uscire lo stesso?')) return
     if (!daInviare && !confirm('Vuoi uscire?')) return
+    await disiscrivi()
     await supabase.auth.signOut({ scope: 'local' })
     if (uid) cancellaLocale(uid)
     rif.current = DATI_VUOTI
@@ -178,7 +181,10 @@ export function App() {
             onChiudi={() => setGiorno(null)}
           />
         ) : tab === 'ore' ? (
-          <Calendario dati={dati} mese={mese} onMese={setMese} onApri={(s) => { setLavorato(null); setGiorno(s) }} />
+          <>
+            {sessione && p && <AvvisoNotifiche online={online} />}
+            <Calendario dati={dati} mese={mese} onMese={setMese} onApri={(s) => { setLavorato(null); setGiorno(s) }} />
+          </>
         ) : (
           <Cantieri cantieri={dati.cantieri} />
         )}

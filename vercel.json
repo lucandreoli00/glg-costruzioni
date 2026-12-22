@@ -3,6 +3,14 @@
     {
       "path": "/api/report-settimanale",
       "schedule": "0 6 * * 1"
+    },
+    {
+      "path": "/api/promemoria",
+      "schedule": "0 15 * * *"
+    },
+    {
+      "path": "/api/promemoria",
+      "schedule": "0 16 * * *"
     }
   ],
   "headers": [
