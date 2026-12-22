@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Building2, CalendarOff, ChevronLeft, ChevronRight, Clock, LogOut } from 'lucide-react'
 import { supabase } from '@/lib/supabase.ts'
 import { lavorazioni, type ChiusuraAziendale, type Dati } from './dati.ts'
-import { daIso, fmtOre, inChiusura, lavorativo, nomeGiorno, nomeMese, oggi } from './date.ts'
+import { chiusura, daIso, fmtOre, lavorativo, nomeGiorno, nomeMese, oggi } from './date.ts'
 import { SETTIMANA, spostaMese } from './Calendario.tsx'
 import { CantieriUfficio } from './UfficioCantieri.tsx'
 import { ChiusureUfficio } from './UfficioChiusure.tsx'
@@ -117,8 +117,7 @@ export function Ufficio({ dati, onChiusure, onEsci }: {
               const manca = mancanti(s).length
               if (manca) return { cls: 'bg-red-50 border-accent-red text-accent-red', txt: `! ${manca}` }
               if (ore > 0) return { cls: 'bg-emerald-50 border-emerald-200 text-emerald-800', txt: fmtOre(ore) }
-              if (inChiusura(s, dati.chiusureAziendali)) return { cls: 'bg-stone-50 border-dashed border-stone-300 text-stone-500', txt: 'Chiuso' }
-              if (!lavorativo(s, dati.chiusureAziendali)) return { cls: 'border-dashed border-stone-200 text-stone-300', txt: '' }
+              if (chiusura(s, dati.chiusureAziendali)) return { cls: 'bg-stone-50 border-dashed border-stone-300 text-stone-500', txt: 'Chiuso' }
               return { cls: s > adesso ? 'border-stone-200 text-stone-300' : 'border-stone-200', txt: '' }
             }} />
 
@@ -177,7 +176,7 @@ function Giorno({ data, m, dati, mancanti, onChiudi }: {
   const nomeCantiere = (id: string) => dati.cantieri.find((c) => c.id === id)?.nome ?? '—'
   const nomeCategoria = (id: number) => dati.categorie.find((c) => c.id === id)?.nome ?? ''
   const righe = (m?.righe ?? []).filter((r) => r.data === data)
-  const chiusura = dati.chiusureAziendali.find((c) => inChiusura(data, [c]))
+  const chiuso = chiusura(data, dati.chiusureAziendali)
   const assenti = (m?.assenze ?? []).filter((a) => a.data === data).map((a) => a.user_id)
   // Operai con qualcosa da mostrare quel giorno
   const operai = (m?.operai ?? []).filter((o) =>
@@ -191,9 +190,9 @@ function Giorno({ data, m, dati, mancanti, onChiudi }: {
       </button>
       <h1 className="text-2xl font-bold capitalize">{nomeGiorno(data)}</h1>
       <p className="text-stone-500 mb-4">Totale {fmtOre(totale)} h</p>
-      {chiusura && (
+      {chiuso && (
         <p className="bg-stone-100 rounded-xl px-4 py-2.5 mb-3 text-sm">
-          Azienda chiusa{chiusura.descrizione ? `: ${chiusura.descrizione}` : ''}
+          Azienda chiusa{chiuso.motivo ? `: ${chiuso.motivo}` : ''}
         </p>
       )}
 

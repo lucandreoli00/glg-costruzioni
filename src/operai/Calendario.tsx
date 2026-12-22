@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Dati } from './dati.ts'
-import { daIso, fmtOre, inChiusura, iso, lavorativo, nomeMese, oggi, oreRiga } from './date.ts'
+import { chiusura, daIso, fmtOre, iso, nomeMese, oggi, oreRiga } from './date.ts'
 
 interface Props {
   dati: Dati
@@ -30,7 +30,7 @@ export function Calendario({ dati, mese, onMese, onApri }: Props) {
   const chiuso = dati.mesiChiusi.includes(mese)
   const meseProssimo = spostaMese(adesso.slice(0, 7), 1)
   const rifiutate = dati.coda.filter((g) => g.errore)
-  const oggiDaFare = !inChiusura(adesso, dati.chiusureAziendali) && !dati.assenze.includes(adesso) && oreGiorno(adesso) === 0
+  const oggiDaFare = !chiusura(adesso, dati.chiusureAziendali) && !dati.assenze.includes(adesso) && oreGiorno(adesso) === 0
 
   function stato(s: string) {
     const inCoda = dati.coda.find((g) => g.data === s)
@@ -40,10 +40,9 @@ export function Calendario({ dati, mese, onMese, onApri }: Props) {
     if (dati.assenze.includes(s)) return { cls: 'bg-stone-100 border-stone-200 text-stone-500', txt: 'Ass.' }
     const ore = oreGiorno(s)
     if (ore > 0) return { cls: 'bg-emerald-50 border-emerald-200 text-emerald-800', txt: `✓ ${fmtOre(ore)}` }
-    const lav = lavorativo(s, dati.chiusureAziendali)
-    if (s < adesso && s >= inizio && lav) return { cls: 'bg-red-50 border-accent-red text-accent-red', txt: '! manca' }
-    if (inChiusura(s, dati.chiusureAziendali)) return { cls: 'bg-stone-50 border-dashed border-stone-300 text-stone-500', txt: 'Chiuso' }
-    if (!lav) return { cls: 'border-dashed border-stone-200 text-stone-300', txt: '' }
+    const chiusa = chiusura(s, dati.chiusureAziendali)
+    if (s < adesso && s >= inizio && !chiusa) return { cls: 'bg-red-50 border-accent-red text-accent-red', txt: '! manca' }
+    if (chiusa) return { cls: 'bg-stone-50 border-dashed border-stone-300 text-stone-500', txt: 'Chiuso' }
     return { cls: s > adesso ? 'border-stone-200 text-stone-300' : 'border-stone-200', txt: '' }
   }
 

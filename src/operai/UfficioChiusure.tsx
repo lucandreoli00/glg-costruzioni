@@ -2,15 +2,27 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase.ts'
 import { scaricaChiusure, type ChiusuraAziendale } from './dati.ts'
-import { daIso, oggi } from './date.ts'
+import { daIso, festivita, iso, oggi } from './date.ts'
 
-// Giorni di chiusura dell'azienda: nei giorni indicati le ore non risultano mancanti.
-// Sabati, domeniche e festività nazionali sono già esclusi da date.ts.
+// Giorni di chiusura dell'azienda: le ore non risultano mancanti e l'operaio non può inserire nulla.
+// Sabati, domeniche e festività nazionali valgono allo stesso modo senza doverle inserire (vedi date.ts).
 
 const giorno = (s: string) =>
   daIso(s).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 const periodo = (c: { dal: string; al: string }) =>
   c.dal === c.al ? giorno(c.dal) : `${giorno(c.dal)} – ${giorno(c.al)}`
+
+// Festività dei prossimi 12 mesi
+function prossimeFestivita() {
+  const d = daIso(oggi())
+  const fine = new Date(d.getFullYear() + 1, d.getMonth(), d.getDate())
+  const feste: { data: string; nome: string }[] = []
+  for (; d < fine; d.setDate(d.getDate() + 1)) {
+    const nome = festivita(iso(d))
+    if (nome) feste.push({ data: iso(d), nome })
+  }
+  return feste
+}
 
 const CAMPO = 'mt-1 block w-full min-w-0 h-12 rounded-xl border-2 border-stone-200 bg-white px-3 text-base'
 
@@ -49,7 +61,7 @@ export function ChiusureUfficio({ chiusure, onCambia }: {
   }
 
   async function elimina(c: ChiusuraAziendale) {
-    if (!confirm(`Eliminare la chiusura ${periodo(c)}? I giorni feriali torneranno lavorativi.`)) return
+    if (!confirm(`Eliminare la chiusura ${periodo(c)}? I giorni torneranno lavorativi, tranne sabati, domeniche e festività.`)) return
     setErrore('')
     setOccupato(true)
     const { error } = await supabase.from('chiusure_aziendali').delete().eq('id', c.id)
@@ -68,7 +80,7 @@ export function ChiusureUfficio({ chiusure, onCambia }: {
   return (
     <div className="px-4 pb-6">
       <p className="text-sm text-stone-500 my-3">
-        Nei giorni di chiusura agli operai non viene segnalato che mancano le ore. Sabati, domeniche e festività nazionali sono già esclusi.
+        Nei giorni di chiusura gli operai vedono solo un avviso e non possono inserire ore o assenze. Sabati, domeniche e festività nazionali sono già chiusi: non serve aggiungerli. Di sabato chi ha lavorato può comunque inserire le ore.
       </p>
 
       <form onSubmit={aggiungi} className="border-2 border-stone-200 rounded-xl p-4">
@@ -108,6 +120,15 @@ export function ChiusureUfficio({ chiusure, onCambia }: {
           ))}
         </section>
       ))}
+
+      <h2 className="text-sm font-semibold text-stone-400 uppercase mt-5 mb-2">Festività nazionali (automatiche)</h2>
+      <ul className="border-2 border-stone-200 rounded-xl px-4 py-2 text-sm">
+        {prossimeFestivita().map((f) => (
+          <li key={f.data} className="flex justify-between gap-3 py-1">
+            <span>{f.nome}</span><span className="text-stone-500 whitespace-nowrap">{giorno(f.data)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

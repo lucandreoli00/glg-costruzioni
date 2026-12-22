@@ -12,7 +12,7 @@ import {
   applica, cancellaLocale, DATI_VUOTI, invia, leggiLocale, registraEsiti, scarica, scarta, scriviLocale,
   ULTIMO_UTENTE, type ChiusuraAziendale, type Dati, type Riga,
 } from './dati.ts'
-import { inChiusura, iso, oggi } from './date.ts'
+import { chiusura, iso, oggi } from './date.ts'
 import { useIndietro } from './indietro.tsx'
 
 // Si scarica dal primo giorno del mese precedente (o da quello visualizzato, se più vecchio)
@@ -42,6 +42,7 @@ export function App() {
   const [tab, setTab] = useState<'ore' | 'cantieri'>('ore')
   const [mese, setMese] = useState(oggi().slice(0, 7))
   const [giorno, setGiorno] = useState<string | null>(null)
+  const [lavorato, setLavorato] = useState<string | null>(null) // sabato aperto con "Ho lavorato lo stesso"
   useIndietro(tab === 'cantieri' ? 1 : 0, () => setTab('ore'))
 
   useEffect(() => {
@@ -135,6 +136,11 @@ export function App() {
     )
   }
 
+  // Un sabato con ore già inserite si riapre come una giornata normale
+  const chiusa = giorno ? chiusura(giorno, dati.chiusureAziendali) : null
+  const sabatoAperto = !!chiusa?.sabato
+    && (lavorato === giorno || dati.righe.some((r) => r.data === giorno))
+
   // --- App ---
 
   return (
@@ -154,8 +160,14 @@ export function App() {
       )}
 
       <main className={`flex-1 overflow-y-auto ${giorno ? 'pt-[env(safe-area-inset-top)]' : ''}`}>
-        {giorno && inChiusura(giorno, dati.chiusureAziendali) ? (
-          <GiornoChiuso data={giorno} dati={dati} onScarta={scartaGiornata} onChiudi={() => setGiorno(null)} />
+        {giorno && chiusa && !sabatoAperto ? (
+          <GiornoChiuso
+            data={giorno}
+            dati={dati}
+            onLavorato={() => setLavorato(giorno)}
+            onScarta={scartaGiornata}
+            onChiudi={() => setGiorno(null)}
+          />
         ) : giorno ? (
           <Giornata
             key={giorno}
@@ -166,7 +178,7 @@ export function App() {
             onChiudi={() => setGiorno(null)}
           />
         ) : tab === 'ore' ? (
-          <Calendario dati={dati} mese={mese} onMese={setMese} onApri={setGiorno} />
+          <Calendario dati={dati} mese={mese} onMese={setMese} onApri={(s) => { setLavorato(null); setGiorno(s) }} />
         ) : (
           <Cantieri cantieri={dati.cantieri} />
         )}
