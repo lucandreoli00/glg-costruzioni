@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { supabase } from '@/lib/supabase.ts'
+import { CampoPassword } from '@/lib/CampoPassword.tsx'
 import logo from '@/assets/glgLogo.svg'
 
 export function SetPassword() {
@@ -108,8 +109,7 @@ export function SetPassword() {
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Nuova Password
             </label>
-            <input
-              type="password"
+            <CampoPassword
               value={password}
               onChange={e => setPassword(e.target.value)}
               required
@@ -120,8 +120,7 @@ export function SetPassword() {
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Conferma Password
             </label>
-            <input
-              type="password"
+            <CampoPassword
               value={conferma}
               onChange={e => setConferma(e.target.value)}
               required

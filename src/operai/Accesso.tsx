@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase.ts'
+import { CampoPassword } from '@/lib/CampoPassword.tsx'
 import { accedi } from '@/lib/accesso.ts'
 import logo from '@/assets/glgLogo.svg'
 
@@ -48,8 +49,8 @@ export function Login() {
         </div>
         <div>
           <label className="block text-sm font-semibold mb-1">Password</label>
-          <input
-            required type="password" autoComplete="current-password"
+          <CampoPassword
+            required autoComplete="current-password"
             value={password} onChange={(e) => setPassword(e.target.value)} className={campo}
           />
         </div>
@@ -89,9 +90,9 @@ export function NuovaPassword({ onFatto }: { onFatto: () => void }) {
       <h1 className="text-2xl font-bold text-center mb-2">Scegli la tua password</h1>
       <p className="text-center text-stone-500 mb-6">Sostituisce quella data dall'ufficio. Almeno 8 caratteri.</p>
       <form onSubmit={salva} className="space-y-4">
-        <input required type="password" autoComplete="new-password" placeholder="Nuova password"
+        <CampoPassword required autoComplete="new-password" placeholder="Nuova password"
           value={password} onChange={(e) => setPassword(e.target.value)} className={campo} />
-        <input required type="password" autoComplete="new-password" placeholder="Ripeti la password"
+        <CampoPassword required autoComplete="new-password" placeholder="Ripeti la password"
           value={conferma} onChange={(e) => setConferma(e.target.value)} className={campo} />
         {errore && <p className="text-accent-red font-semibold">{errore}</p>}
         <button disabled={attesa} className={bottone}>{attesa ? 'Salvataggio…' : 'Salva e continua'}</button>

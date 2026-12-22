@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { supabase } from '@/lib/supabase.ts'
+import { CampoPassword } from '@/lib/CampoPassword.tsx'
 import { ArrowLeft } from 'lucide-react'
 
 export function CambiaPassword() {
@@ -90,8 +91,7 @@ export function CambiaPassword() {
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Password attuale
             </label>
-            <input
-              type="password"
+            <CampoPassword
               value={passwordAttuale}
               onChange={e => setPasswordAttuale(e.target.value)}
               required
@@ -102,8 +102,7 @@ export function CambiaPassword() {
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Nuova password
             </label>
-            <input
-              type="password"
+            <CampoPassword
               value={nuovaPassword}
               onChange={e => setNuovaPassword(e.target.value)}
               required
@@ -114,8 +113,7 @@ export function CambiaPassword() {
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Conferma nuova password
             </label>
-            <input
-              type="password"
+            <CampoPassword
               value={conferma}
               onChange={e => setConferma(e.target.value)}
               required
