@@ -55,6 +55,8 @@ export function Giornata({ data, dati, onSalva, onScarta, onChiudi }: Props) {
   const attivi = dati.cantieri.filter((c) => c.stato === 'attivo')
   const ultimoCantiere = [...dati.righe].sort((a, b) => b.data.localeCompare(a.data))[0]?.cantiere_id
   const nomeCantiere = (id: string) => dati.cantieri.find((c) => c.id === id)?.nome ?? '—'
+  // Le disattivate servono solo per i nomi delle ore già registrate
+  const selezionabili = dati.categorie.filter((c) => c.attiva !== false)
   const nomeCategoria = (id: number) => dati.categorie.find((c) => c.id === id)?.nome ?? '—'
 
   function nuovaRiga(prima?: Riga): Riga {
@@ -85,7 +87,7 @@ export function Giornata({ data, dati, onSalva, onScarta, onChiudi }: Props) {
   // Tocca per aggiungere, ritocca per togliere. Le lavorazioni non più in elenco si perdono:
   // senza un pulsante l'operaio non potrebbe toglierle.
   function alternaLavorazione(id: number) {
-    const scelte = lavorazioni(riga).filter((x) => dati.categorie.some((c) => c.id === x))
+    const scelte = lavorazioni(riga).filter((x) => selezionabili.some((c) => c.id === x))
     const [prima = 0, ...altre] = scelte.includes(id) ? scelte.filter((x) => x !== id) : [...scelte, id]
     setErrore('')
     aggiorna({ categoria_id: prima, altre_categorie: altre })
@@ -225,7 +227,7 @@ export function Giornata({ data, dati, onSalva, onScarta, onChiudi }: Props) {
         <p className="text-sm text-stone-500">{nomeCantiere(riga.cantiere_id)} · {riga.ora_inizio}–{riga.ora_fine}</p>
         <p className="text-sm text-stone-500 mb-3">Puoi sceglierne più di una.</p>
         <div className="grid grid-cols-2 gap-2">
-          {dati.categorie.map((c) => {
+          {selezionabili.map((c) => {
             const scelta = scelte.includes(c.id)
             return (
               <button key={c.id} aria-pressed={scelta} onClick={() => alternaLavorazione(c.id)}

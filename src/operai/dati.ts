@@ -2,7 +2,7 @@ import { supabase } from '@/lib/supabase.ts'
 
 export interface Profilo { id: string; nome: string; cognome: string; ruolo: string; attivo: boolean; created_at: string }
 export interface Cantiere { id: string; nome: string; indirizzo: string | null; stato: string }
-export interface Categoria { id: number; nome: string }
+export interface Categoria { id: number; nome: string; attiva?: boolean } // manca nelle copie salvate da versioni precedenti
 export interface Riga {
   id: string
   cantiere_id: string
@@ -69,7 +69,7 @@ export async function scarica(uid: string, dal: string, d: Dati): Promise<Dati> 
   const risposte = await Promise.all([
     supabase.from('profiles').select('id, nome, cognome, ruolo, attivo, created_at').eq('id', uid).single(),
     supabase.from('cantieri').select('id, nome, indirizzo, stato').order('nome'),
-    supabase.from('categorie_lavorazione').select('id, nome').eq('attiva', true).order('ordine'),
+    supabase.from('categorie_lavorazione').select('id, nome, attiva').order('ordine'),
     supabase.from('chiusure_mensili').select('mese'),
     supabase.from('chiusure_aziendali').select('dal, al'),
     supabase.from('registro_ore')
