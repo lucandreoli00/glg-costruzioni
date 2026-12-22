@@ -65,16 +65,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   });
   const al = giorni[6];
 
-  const [operai, ore, assenze, chiusure] = await Promise.all([
+  const [operai, ore, assenze, chiusure, categorie] = await Promise.all([
     supabase.from("profiles").select("id, nome, cognome, attivo, created_at").eq("ruolo", "operaio").order("cognome"),
     supabase
       .from("registro_ore")
-      .select("user_id, data, ora_inizio, ora_fine, pausa_inizio, pausa_fine, ore, nota, cantieri(nome), categorie_lavorazione(nome)")
+      .select("user_id, data, ora_inizio, ora_fine, pausa_inizio, pausa_fine, ore, nota, categoria_id, altre_categorie, cantieri(nome)")
       .gte("data", dal).lte("data", al).order("data").order("ora_inizio"),
     supabase.from("assenze").select("user_id, data").gte("data", dal).lte("data", al),
     supabase.from("chiusure_aziendali").select("dal, al").lte("dal", al).gte("al", dal),
+    supabase.from("categorie_lavorazione").select("id, nome"),
   ]);
-  const errore = operai.error || ore.error || assenze.error || chiusure.error;
+  const errore = operai.error || ore.error || assenze.error || chiusure.error || categorie.error;
   if (errore) {
     console.error("Report: lettura dati", errore);
     return res.status(500).json({ error: "Errore lettura dati" });
@@ -83,11 +84,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   type RigaOre = {
     user_id: string; data: string; ora_inizio: string; ora_fine: string;
     pausa_inizio: string | null; pausa_fine: string | null; ore: number; nota: string | null;
-    cantieri: { nome: string } | null; categorie_lavorazione: { nome: string } | null;
+    cantieri: { nome: string } | null; categoria_id: number; altre_categorie: number[];
   };
   const righe = (ore.data ?? []) as unknown as RigaOre[];
   const assenti = new Set((assenze.data ?? []).map((a) => `${a.user_id}|${a.data}`));
   const nomeDi = new Map((operai.data ?? []).map((o) => [o.id, `${o.cognome} ${o.nome}`]));
+
+  const nomeCategoria = new Map((categorie.data ?? []).map((c) => [c.id, c.nome]));
 
   // Operai da mostrare: attivi + chi ha ore/assenze in settimana anche se disattivato
   const conDati = new Set([...righe.map((r) => r.user_id), ...(assenze.data ?? []).map((a) => a.user_id)]);
@@ -170,7 +173,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         [
           r.data, nomeDi.get(r.user_id) ?? "", r.cantieri?.nome ?? "", hhmm(r.ora_inizio), hhmm(r.ora_fine),
           r.pausa_inizio ? `${hhmm(r.pausa_inizio)}-${hhmm(r.pausa_fine)}` : "",
-          String(r.ore).replace(".", ","), r.categorie_lavorazione?.nome ?? "", r.nota ?? "",
+          String(r.ore).replace(".", ","), [r.categoria_id, ...r.altre_categorie].map((c) => nomeCategoria.get(c) ?? "?").join(", "), r.nota ?? "",
         ].map(cella).join(";")
       ),
     ].join("\r\n");

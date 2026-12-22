@@ -12,8 +12,13 @@ export interface Riga {
   pausa_inizio: string | null
   pausa_fine: string | null
   categoria_id: number
+  altre_categorie?: number[] // oltre alla prima; manca nelle righe salvate da versioni precedenti
   nota: string | null
 }
+// Tutte le lavorazioni della riga, nell'ordine di scelta
+export const lavorazioni = (r: Pick<Riga, 'categoria_id' | 'altre_categorie'>) =>
+  [r.categoria_id, ...(r.altre_categorie ?? [])].filter(Boolean)
+
 // Giornata salvata sul telefono e non ancora accettata dal server
 export interface Giornata { data: string; righe: Riga[]; assente: boolean; salvata: number; errore?: string }
 
@@ -68,7 +73,7 @@ export async function scarica(uid: string, dal: string, d: Dati): Promise<Dati> 
     supabase.from('chiusure_mensili').select('mese'),
     supabase.from('chiusure_aziendali').select('dal, al'),
     supabase.from('registro_ore')
-      .select('id, cantiere_id, data, ora_inizio, ora_fine, pausa_inizio, pausa_fine, categoria_id, nota')
+      .select('id, cantiere_id, data, ora_inizio, ora_fine, pausa_inizio, pausa_fine, categoria_id, altre_categorie, nota')
       .eq('user_id', uid).gte('data', dal),
     supabase.from('assenze').select('data').eq('user_id', uid).gte('data', dal),
   ] as const)

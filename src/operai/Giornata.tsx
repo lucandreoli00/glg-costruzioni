@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ChevronLeft, Minus, Plus, Trash2 } from 'lucide-react'
-import type { Dati, Riga } from './dati.ts'
+import { Check, ChevronLeft, Minus, Plus, Trash2 } from 'lucide-react'
+import { lavorazioni, type Dati, type Riga } from './dati.ts'
 import { fmtOre, minuti, nomeGiorno, oggi, orario, oreRiga } from './date.ts'
 
 interface Props {
@@ -63,7 +63,7 @@ export function Giornata({ data, dati, onSalva, onScarta, onChiudi }: Props) {
     const fine = minuti(inizio) < minuti(FINE_GIORNATA) ? FINE_GIORNATA : orario(Math.min(minuti(inizio) + 60, 23 * 60 + 59))
     return {
       id: crypto.randomUUID(), cantiere_id: prima ? '' : ultimoCantiere ?? '', data,
-      ora_inizio: inizio, ora_fine: fine, pausa_inizio: null, pausa_fine: null, categoria_id: 0, nota: null,
+      ora_inizio: inizio, ora_fine: fine, pausa_inizio: null, pausa_fine: null, categoria_id: 0, altre_categorie: [], nota: null,
     }
   }
 
@@ -82,6 +82,14 @@ export function Giornata({ data, dati, onSalva, onScarta, onChiudi }: Props) {
   const riga = righe[idx]
   const aggiorna = (modifica: Partial<Riga>) =>
     setRighe((rr) => rr.map((r, i) => (i === idx ? { ...r, ...modifica } : r)))
+  // Tocca per aggiungere, ritocca per togliere. Le lavorazioni non più in elenco si perdono:
+  // senza un pulsante l'operaio non potrebbe toglierle.
+  function alternaLavorazione(id: number) {
+    const scelte = lavorazioni(riga).filter((x) => dati.categorie.some((c) => c.id === x))
+    const [prima = 0, ...altre] = scelte.includes(id) ? scelte.filter((x) => x !== id) : [...scelte, id]
+    setErrore('')
+    aggiorna({ categoria_id: prima, altre_categorie: altre })
+  }
   const vai = (p: Passo) => { setErrore(''); setPasso(p) }
 
   // --- Passaggi tra le schermate ---
@@ -97,7 +105,7 @@ export function Giornata({ data, dati, onSalva, onScarta, onChiudi }: Props) {
   }
 
   function dopoLavorazione() {
-    if (!riga.categoria_id) return setErrore('Scegli una lavorazione')
+    if (!riga.categoria_id) return setErrore('Scegli almeno una lavorazione')
     setMostraNota(false)
     if (daRiepilogo) { setDaRiepilogo(false); setRighe(ordina(righe)); return vai('riepilogo') }
     // Finito prima delle 17: si apre da solo il cantiere successivo
@@ -210,18 +218,24 @@ export function Giornata({ data, dati, onSalva, onScarta, onChiudi }: Props) {
   }
 
   if (passo === 'lavorazione') {
-    titolo = 'Che lavoro hai fatto?'
+    titolo = 'Che lavori hai fatto?'
+    const scelte = lavorazioni(riga)
     corpo = (
       <>
-        <p className="text-sm text-stone-500 mb-3">{nomeCantiere(riga.cantiere_id)} · {riga.ora_inizio}–{riga.ora_fine}</p>
+        <p className="text-sm text-stone-500">{nomeCantiere(riga.cantiere_id)} · {riga.ora_inizio}–{riga.ora_fine}</p>
+        <p className="text-sm text-stone-500 mb-3">Puoi sceglierne più di una.</p>
         <div className="grid grid-cols-2 gap-2">
-          {dati.categorie.map((c) => (
-            <button key={c.id} onClick={() => aggiorna({ categoria_id: c.id })}
-              className={`border-2 rounded-xl px-2 py-3 text-sm font-semibold ${
-                riga.categoria_id === c.id ? 'border-accent-red bg-red-50' : 'border-stone-300'}`}>
-              {c.nome}
-            </button>
-          ))}
+          {dati.categorie.map((c) => {
+            const scelta = scelte.includes(c.id)
+            return (
+              <button key={c.id} aria-pressed={scelta} onClick={() => alternaLavorazione(c.id)}
+                className={`relative border-2 rounded-xl px-1 py-3 text-sm font-semibold ${
+                  scelta ? 'border-accent-red bg-red-50' : 'border-stone-300'}`}>
+                {scelta && <Check className="absolute top-1 right-1 size-3 text-accent-red" />}
+                {c.nome}
+              </button>
+            )
+          })}
         </div>
         {mostraNota || riga.nota ? (
           <textarea value={riga.nota ?? ''} maxLength={500} rows={3} placeholder="Nota (facoltativa)"
@@ -307,7 +321,7 @@ export function Giornata({ data, dati, onSalva, onScarta, onChiudi }: Props) {
                 <span>{nomeCantiere(r.cantiere_id)}</span><span className="whitespace-nowrap">{fmtOre(oreRiga(r))} h</span>
               </span>
               <span className="block text-sm text-stone-500">
-                {r.ora_inizio}–{r.ora_fine} · {nomeCategoria(r.categoria_id)}
+                {r.ora_inizio}–{r.ora_fine} · {lavorazioni(r).map(nomeCategoria).join(', ')}
               </span>
               {r.nota && <span className="block text-sm text-stone-500 italic">{r.nota}</span>}
             </button>
@@ -373,7 +387,8 @@ export function Giornata({ data, dati, onSalva, onScarta, onChiudi }: Props) {
         <h1 className="text-2xl font-bold leading-tight mt-3 mb-3">{titolo}</h1>
       </div>
       <div className="flex-1 px-4">{corpo}</div>
-      <div className="px-4 pt-3 pb-4">
+      {/* Sempre in vista mentre l'elenco scorre */}
+      <div className="sticky bottom-0 z-10 bg-white border-t border-stone-100 px-4 pt-3 pb-[max(env(safe-area-inset-bottom),16px)]">
         {errore && <p className="text-accent-red font-semibold mb-2">{errore}</p>}
         {piede}
       </div>

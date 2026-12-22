@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Building2, ChevronLeft, ChevronRight, Clock, LogOut } from 'lucide-react'
 import { supabase } from '@/lib/supabase.ts'
-import type { Dati } from './dati.ts'
+import { lavorazioni, type Dati } from './dati.ts'
 import { daIso, fmtOre, lavorativo, nomeGiorno, nomeMese, oggi } from './date.ts'
 import { SETTIMANA, spostaMese } from './Calendario.tsx'
 import { CantieriUfficio } from './UfficioCantieri.tsx'
@@ -12,7 +12,7 @@ interface Operaio { id: string; nome: string; cognome: string; attivo: boolean; 
 interface RigaOre {
   id: string; user_id: string; cantiere_id: string; data: string
   ora_inizio: string; ora_fine: string; pausa_inizio: string | null; pausa_fine: string | null
-  ore: number; categoria_id: number; nota: string | null
+  ore: number; categoria_id: number; altre_categorie: number[]; nota: string | null
 }
 interface Mese { operai: Operaio[]; righe: RigaOre[]; assenze: { user_id: string; data: string }[] }
 
@@ -31,7 +31,7 @@ export function Ufficio({ dati, onEsci }: { dati: Dati; onEsci: () => void }) {
     const [o, r, a] = await Promise.all([
       supabase.from('profiles').select('id, nome, cognome, attivo, created_at').eq('ruolo', 'operaio').order('cognome'),
       supabase.from('registro_ore')
-        .select('id, user_id, cantiere_id, data, ora_inizio, ora_fine, pausa_inizio, pausa_fine, ore, categoria_id, nota')
+        .select('id, user_id, cantiere_id, data, ora_inizio, ora_fine, pausa_inizio, pausa_fine, ore, categoria_id, altre_categorie, nota')
         .gte('data', dal).lt('data', al).order('ora_inizio'),
       supabase.from('assenze').select('user_id, data').gte('data', dal).lt('data', al),
     ])
@@ -200,7 +200,7 @@ function Giorno({ data, m, dati, mancanti, onChiudi }: {
                 </div>
                 <div className="text-stone-500">
                   {hhmm(r.ora_inizio)}–{hhmm(r.ora_fine)}
-                  {r.pausa_inizio && ` · pausa ${hhmm(r.pausa_inizio)}–${hhmm(r.pausa_fine)}`} · {nomeCategoria(r.categoria_id)}
+                  {r.pausa_inizio && ` · pausa ${hhmm(r.pausa_inizio)}–${hhmm(r.pausa_fine)}`} · {lavorazioni(r).map(nomeCategoria).join(', ')}
                 </div>
                 {r.nota && <div className="text-stone-600 italic">“{r.nota}”</div>}
               </div>
